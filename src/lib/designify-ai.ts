@@ -14,6 +14,9 @@ const paletteEntrySchema = z.string().transform((entry, context) => {
 
 export const designAdviceSchema = z.object({
   concept: z.string(),
+  title: z.string(),
+  caption: z.string(),
+  font: z.string(),
   palette: z.array(paletteEntrySchema).min(3).max(6),
   template: z.string(),
   layout: z.string(),

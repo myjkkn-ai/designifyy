@@ -21,8 +21,8 @@ import {
 } from "lucide-react";
 
 import { DesignCanvas } from "@/components/designify/DesignCanvas";
-import { COLOR_PALETTES, DESIGN_TYPES, createInitialContent, getTemplate, getTemplates, parseDesignContent, type DesignContent, type DesignTemplate, type DesignType, type ProfileRow } from "@/lib/designify";
-import { designQueryOptions, profileQueryOptions } from "@/lib/designify-data";
+import { COLOR_PALETTES, CREATIVE_FIELD_LABELS, DESIGN_STATUSES, DESIGN_TYPES, createInitialContent, getTemplate, getTemplates, isDesignStatus, parseDesignContent, type DesignContent, type DesignTemplate, type DesignStatus, type DesignType, type ProfileRow } from "@/lib/designify";
+import { designQueryOptions, profileQueryOptions, recordDesignActivity } from "@/lib/designify-data";
 import { buildExportFiles, deliverFile, type PreparedDesignFiles } from "@/lib/designify-export";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -50,6 +50,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
   const initialContent = useMemo(() => createInitialContent(type, selectedTemplate, profile ?? null), [type, selectedTemplate, profile]);
   const [content, setContent] = useState<DesignContent>(initialContent);
   const [title, setTitle] = useState(initialContent.headline || "Untitled design");
+  const [status, setStatus] = useState<DesignStatus>("Pending");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [savingMessage, setSavingMessage] = useState("");
   const [uploadMessage, setUploadMessage] = useState("");
@@ -67,12 +68,14 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
     if (!designId) {
       setContent(initialContent);
       setTitle(initialContent.headline || "Untitled design");
+      setStatus("Pending");
       return;
     }
     if (!currentDesign || currentDesign.id !== designId) return;
     const loadedContent = parseDesignContent(currentDesign.content);
     setContent(loadedContent);
     setTitle(currentDesign.title);
+    setStatus(isDesignStatus(currentDesign.status) ? currentDesign.status : "Pending");
     setTemplateKey(currentDesign.template_key);
   }, [currentDesign, designId, initialContent]);
 
@@ -125,23 +128,29 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
         design_type: type,
         template_key: selectedTemplate.key,
         content: savedContent,
+        status,
         updated_at: new Date().toISOString(),
       };
-      if (designId) {
-        const { data, error } = await supabase.from("designs").update(values).eq("id", designId).eq("user_id", userId).select("*").maybeSingle();
-        if (error) throw error;
-        if (!data) throw new Error("This design could not be found. Return to My designs and open it again.");
-        return data;
+      const result = designId
+        ? await supabase.from("designs").update(values).eq("id", designId).eq("user_id", userId).select("*").maybeSingle()
+        : await supabase.from("designs").insert(values).select("*").single();
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error("This design could not be found. Return to My designs and open it again.");
+      let activityRecorded = true;
+      try {
+        await recordDesignActivity(userId, result.data.id, designId ? "updated" : "created", result.data.title, type);
+      } catch {
+        activityRecorded = false;
       }
-      const { data, error } = await supabase.from("designs").insert(values).select("*").single();
-      if (error) throw error;
-      return data;
+      return { design: result.data, activityRecorded };
     },
-    onSuccess: async (saved) => {
-      setSavingMessage("Saved to My designs.");
+    onSuccess: async ({ design: saved, activityRecorded }) => {
+      setSavingMessage(activityRecorded ? "Saved to My designs." : "Saved, but recent activity couldn't be updated.");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["designify", "designs", userId] }),
         queryClient.invalidateQueries({ queryKey: ["designify", "design", userId] }),
+        queryClient.invalidateQueries({ queryKey: ["designify", "stats", userId] }),
+        queryClient.invalidateQueries({ queryKey: ["designify", "activity", userId] }),
       ]);
       if (saved.id !== designId) {
         await navigate({ to: "/editor/$type", params: { type }, search: { id: saved.id, template: selectedTemplate.key } });
@@ -212,8 +221,33 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
     }));
   }
 
+  function downloadExport(format: "png" | "pdf" | "pptx") {
+    const file = preparedFiles?.[format];
+    if (!file) return;
+    void deliverFile(file, `${titleForFile}.${format}`);
+    void recordDesignActivity(userId, designId, "downloaded", title.trim() || "Untitled design", type, { format })
+      .then(() => Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["designify", "stats", userId] }),
+        queryClient.invalidateQueries({ queryKey: ["designify", "activity", userId] }),
+      ]))
+      .catch(() => setSavingMessage("Download started, but recent activity couldn't be updated."));
+  }
+
   const titleForFile = safeFileName(title);
   const pageType = DESIGN_TYPES.find((entry) => entry.type === type);
+  const creativeFields = CREATIVE_FIELD_LABELS[type];
+  const previewFormat = type === "presentation" ? "16:9 SLIDE"
+    : type === "poster" ? "PORTRAIT POSTER"
+      : type === "logo" ? "SQUARE LOGO"
+        : type === "youtube-thumbnail" ? "16:9 THUMBNAIL"
+          : type === "instagram" ? (selectedTemplate.aspectRatio === "9 / 16" ? "9:16 STORY" : "1:1 POST")
+            : type === "event-banner" ? "WIDE EVENT BANNER"
+              : type === "invitation-card" ? "INVITATION CARD"
+                : type === "certificate" ? "LANDSCAPE CERTIFICATE"
+                  : type === "id-card" ? "STUDENT ID CARD"
+                    : type === "project-report" ? "A4 PROJECT REPORT"
+                      : type === "business-card" ? "BUSINESS CARD"
+                        : type === "celebration-poster" ? "CELEBRATION POSTER" : "A4 PORTRAIT";
 
   if (designId && designQuery.isLoading) return <div className="route-pending">Opening your saved design…</div>;
   if (designId && !currentDesign) return <div className="editor-not-found"><span className="section-overline">CANVAS NOT FOUND</span><h1>This design isn’t here.</h1><p>It may have been deleted or moved out of your archive.</p><Link to="/my-designs" className="button button-primary">Back to My designs <ArrowRight size={16} /></Link></div>;
@@ -237,7 +271,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
             <div className="template-picker">
               {availableTemplates.map((template) => (
                 <button key={template.key} type="button" className={`template-choice${templateKey === template.key ? " template-choice-selected" : ""}`} onClick={() => chooseTemplate(template)} aria-pressed={templateKey === template.key}>
-                  <span className="template-choice-preview" style={{ backgroundColor: template.background }}><i style={{ backgroundColor: template.accent }} /><b>{template.type === "poster" ? "Aa" : template.type === "presentation" ? "01" : template.type === "resume" ? "CV" : "A+"}</b></span>
+                  <span className="template-choice-preview" style={{ backgroundColor: template.background }}><i style={{ backgroundColor: template.accent }} /><b>{template.type === "poster" ? "Aa" : template.type === "presentation" ? "01" : template.type === "resume" ? "CV" : template.type === "cover" ? "A+" : "✦"}</b></span>
                   <span className="template-choice-copy"><strong>{template.name}</strong><small>{template.category}</small></span>
                   {templateKey === template.key && <Check size={15} className="template-choice-check" />}
                 </button>
@@ -249,6 +283,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
             <div className="editor-block-heading"><span>02</span><div><h2>Your details</h2><p>Good work starts with your words.</p></div></div>
             <div className="editor-form-fields">
               <label className="form-field"><span>Project name</span><input value={title} onChange={(event) => { setTitle(event.target.value); setSavingMessage(""); }} placeholder="Untitled design" /></label>
+              <label className="form-field"><span>Project status</span><select value={status} onChange={(event) => { if (isDesignStatus(event.target.value)) setStatus(event.target.value); }}>{DESIGN_STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
               {type === "poster" && <>
                 <label className="form-field"><span>Headline</span><input value={content.headline} onChange={(event) => updateContent("headline", event.target.value)} placeholder="Your big idea" /></label>
                 <label className="form-field"><span>Short description</span><input value={content.subtitle} onChange={(event) => updateContent("subtitle", event.target.value)} placeholder="A little more about the event" /></label>
@@ -279,6 +314,20 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
                 <label className="form-field"><span>Submission date</span><input type="date" value={content.submissionDate} onChange={(event) => updateContent("submissionDate", event.target.value)} /></label>
                 <label className="form-field"><span>Project type</span><input value={content.subtitle} onChange={(event) => updateContent("subtitle", event.target.value)} placeholder="Assignment / Project" /></label>
               </>}
+              {creativeFields && <>
+                <label className="form-field"><span>{creativeFields.headline}</span><input value={content.headline} onChange={(event) => updateContent("headline", event.target.value)} /></label>
+                <label className="form-field"><span>{creativeFields.subtitle}</span><input value={content.subtitle} onChange={(event) => updateContent("subtitle", event.target.value)} /></label>
+                <label className="form-field"><span>{creativeFields.body}</span><textarea rows={3} value={content.body} onChange={(event) => updateContent("body", event.target.value)} /></label>
+                <label className="form-field"><span>Collection label</span><input value={content.category} onChange={(event) => updateContent("category", event.target.value)} /></label>
+                {(type === "certificate" || type === "project-report") && <label className="form-field"><span>Student name</span><input value={content.studentName} onChange={(event) => updateContent("studentName", event.target.value)} /></label>}
+                {(type === "certificate" || type === "project-report" || type === "id-card") && <label className="form-field"><span>College or organization</span><input value={content.collegeName} onChange={(event) => updateContent("collegeName", event.target.value)} /></label>}
+                {(type === "certificate" || type === "project-report") && <label className="form-field"><span>Department</span><input value={content.department} onChange={(event) => updateContent("department", event.target.value)} /></label>}
+                {(type === "certificate" || type === "project-report") && <label className="form-field"><span>Date</span><input type="date" value={content.submissionDate} onChange={(event) => updateContent("submissionDate", event.target.value)} /></label>}
+                {(type === "id-card" || type === "business-card") && <label className="form-field"><span>Name</span><input value={content.name} onChange={(event) => updateContent("name", event.target.value)} /></label>}
+                {(type === "id-card" || type === "business-card") && <label className="form-field"><span>Role or title</span><input value={content.role} onChange={(event) => updateContent("role", event.target.value)} /></label>}
+                {(type === "id-card" || type === "project-report") && <label className="form-field"><span>Register number</span><input value={content.registerNumber} onChange={(event) => updateContent("registerNumber", event.target.value)} /></label>}
+                {type === "project-report" && <label className="form-field"><span>Subject or project title</span><input value={content.subject} onChange={(event) => updateContent("subject", event.target.value)} /></label>}
+              </>}
             </div>
           </div>
 
@@ -296,7 +345,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
         </section>
 
         <section className="editor-preview-column" aria-label="Live preview and downloads">
-          <div className="preview-toolbar"><div><span className="preview-live-dot" /><span>LIVE PREVIEW</span></div><span>{type === "presentation" ? "16:9 SLIDE" : type === "poster" ? "PORTRAIT POSTER" : "A4 PORTRAIT"}</span></div>
+          <div className="preview-toolbar"><div><span className="preview-live-dot" /><span>LIVE PREVIEW</span></div><span>{previewFormat}</span></div>
           <div className={`canvas-stage canvas-stage-${type}`}>
             <div className="canvas-stage-glow" />
             <div ref={canvasRef} className={`canvas-export-frame canvas-export-${type}`}>
@@ -308,9 +357,9 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
             <div className="download-panel-heading"><div><span className="section-overline">TAKE IT WITH YOU</span><h2>Ready when you are.</h2></div><span className="download-heading-icon"><FileDown size={18} /></span></div>
             <p>Your downloads update automatically with your latest changes.</p>
             <div className="download-button-row">
-              <button type="button" className="download-action-button" disabled={!preparedFiles?.png} onClick={() => { if (preparedFiles?.png) void deliverFile(preparedFiles.png, `${titleForFile}.png`); }}><span><FileImage size={16} /> PNG</span>{preparedFiles?.png ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>
-              <button type="button" className="download-action-button" disabled={!preparedFiles?.pdf} onClick={() => { if (preparedFiles?.pdf) void deliverFile(preparedFiles.pdf, `${titleForFile}.pdf`); }}><span><FileDown size={16} /> PDF</span>{preparedFiles?.pdf ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>
-              {type === "presentation" && <button type="button" className="download-action-button" disabled={!preparedFiles?.pptx} onClick={() => { if (preparedFiles?.pptx) void deliverFile(preparedFiles.pptx, `${titleForFile}.pptx`); }}><span><Presentation size={16} /> PowerPoint</span>{preparedFiles?.pptx ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>}
+              <button type="button" className="download-action-button" disabled={!preparedFiles?.png} onClick={() => downloadExport("png")}><span><FileImage size={16} /> PNG</span>{preparedFiles?.png ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>
+              <button type="button" className="download-action-button" disabled={!preparedFiles?.pdf} onClick={() => downloadExport("pdf")}><span><FileDown size={16} /> PDF</span>{preparedFiles?.pdf ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>
+              {type === "presentation" && <button type="button" className="download-action-button" disabled={!preparedFiles?.pptx} onClick={() => downloadExport("pptx")}><span><Presentation size={16} /> PowerPoint</span>{preparedFiles?.pptx ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>}
             </div>
             {exportError ? <p className="export-status export-error" role="alert">{exportError}</p> : <p className="export-status" role="status">{preparedFiles ? "Your files are ready to download." : "Preparing high-quality downloads…"}</p>}
           </div>

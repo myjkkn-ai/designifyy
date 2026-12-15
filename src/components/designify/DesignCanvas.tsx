@@ -62,6 +62,47 @@ export function DesignCanvas({
     );
   }
 
+  if (type === "logo" || type === "youtube-thumbnail" || type === "instagram" || type === "event-banner" || type === "invitation-card" || type === "certificate" || type === "id-card" || type === "project-report" || type === "business-card" || type === "celebration-poster") {
+    const creativeStyle: CSSProperties = {
+      ...tone,
+      ...(template.aspectRatio ? { aspectRatio: template.aspectRatio } : {}),
+      backgroundImage: `radial-gradient(circle at 88% 17%, color-mix(in srgb, ${content.accentColor} 34%, transparent), transparent 32%), linear-gradient(145deg, ${content.backgroundColor}, color-mix(in srgb, ${content.backgroundColor} 65%, ${content.accentColor}))`,
+    };
+    const mark = type === "logo"
+      ? (content.headline || "D").slice(0, 1).toUpperCase()
+      : type === "id-card"
+        ? (content.name || "S").slice(0, 1).toUpperCase()
+        : "D";
+    const mainTitle = type === "id-card" || type === "business-card"
+      ? content.name || content.headline
+      : type === "project-report"
+        ? content.subject || content.headline
+        : content.headline;
+
+    return (
+      <div className={`design-canvas creative-canvas creative-canvas-${type} ${className}`} style={creativeStyle}>
+        <div className="creative-canvas-border" style={{ borderColor: content.accentColor }} />
+        <div className="creative-canvas-topline">
+          <span className="creative-canvas-tag" style={{ backgroundColor: content.accentColor, color: template.ink }}>{content.category || template.category}</span>
+          <span>DESIGNIFY · 01</span>
+        </div>
+        <div className="creative-canvas-main">
+          <div className={`creative-canvas-mark creative-canvas-mark-${type}`} style={{ backgroundColor: content.accentColor, borderColor: content.accentColor }}>{mark}</div>
+          <div className="creative-canvas-copy">
+            <p className="creative-canvas-eyebrow" style={highlight}>{content.subtitle || template.category}</p>
+            <h2>{mainTitle || template.name}</h2>
+            {type !== "certificate" && <p className="creative-canvas-body">{content.body || template.description}</p>}
+          </div>
+          {type === "certificate" && <div className="creative-canvas-recipient"><span>{content.subtitle || "Presented to"}</span><strong>{content.studentName || "Student name"}</strong><small>{content.collegeName || "Your college name"}</small></div>}
+          {type === "id-card" && <div className="creative-canvas-id-details"><strong>{content.role || "Student"}</strong><span>{content.registerNumber || "Register number"}</span><small>{content.collegeName || "Your college"}</small></div>}
+          {type === "project-report" && <div className="creative-canvas-report-details"><span>{content.department || "Department"}</span><strong>{content.studentName || "Student name"}</strong><small>{content.collegeName || "Your college"} · {content.submissionDate}</small></div>}
+          {type === "business-card" && <div className="creative-canvas-business-details"><span>{content.role || "Student designer"}</span><small>{content.body}</small></div>}
+        </div>
+        <div className="creative-canvas-footer"><span>{type === "certificate" ? content.body : type === "id-card" ? content.collegeName : type === "project-report" ? content.category : content.body}</span><i style={{ color: content.accentColor }}>✳</i></div>
+      </div>
+    );
+  }
+
   if (type === "presentation") {
     const slide = content.slides[0];
     return (

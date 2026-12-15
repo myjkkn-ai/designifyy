@@ -14,12 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      design_activity: {
+        Row: {
+          created_at: string
+          design_id: string | null
+          design_title: string
+          design_type: string
+          details: NonNullable<Json>
+          event_type: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          design_id?: string | null
+          design_title: string
+          design_type: string
+          details?: NonNullable<Json>
+          event_type: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          design_id?: string | null
+          design_title?: string
+          design_type?: string
+          details?: NonNullable<Json>
+          event_type?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "design_activity_design_id_fkey"
+            columns: ["design_id"]
+            isOneToOne: false
+            referencedRelation: "designs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "design_activity_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       designs: {
         Row: {
           content: NonNullable<Json>
           created_at: string
           design_type: string
           id: string
+          status: string
           template_key: string
           title: string
           updated_at: string
@@ -31,6 +81,7 @@ export type Database = {
           created_at?: string
           design_type: string
           id?: string
+          status?: string
           template_key: string
           title?: string
           updated_at?: string
@@ -41,6 +92,7 @@ export type Database = {
           created_at?: string
           design_type?: string
           id?: string
+          status?: string
           template_key?: string
           title?: string
           updated_at?: string

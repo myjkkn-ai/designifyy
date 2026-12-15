@@ -34,6 +34,7 @@ export function useDesignifyUser() {
 const navigation = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { to: "/my-designs", label: "My designs", icon: FolderOpen },
+  { to: "/templates", label: "Template library", icon: BookOpenCheck },
   { to: "/assistant", label: "AI assistant", icon: Sparkles },
   { to: "/profile", label: "Student profile", icon: UserRound },
 ] as const;

@@ -1,9 +1,30 @@
 import type { Tables } from "@/integrations/supabase/types";
 import type { Json } from "@/integrations/supabase/types";
 
-export type DesignType = "poster" | "presentation" | "resume" | "cover";
+export type DesignType =
+  | "poster"
+  | "presentation"
+  | "resume"
+  | "cover"
+  | "logo"
+  | "youtube-thumbnail"
+  | "instagram"
+  | "event-banner"
+  | "invitation-card"
+  | "certificate"
+  | "id-card"
+  | "project-report"
+  | "business-card"
+  | "celebration-poster";
 export type ProfileRow = Tables<"profiles">;
 export type DesignRow = Tables<"designs">;
+export type DesignActivityRow = Tables<"design_activity">;
+export const DESIGN_STATUSES = ["Pending", "In Progress", "Completed"] as const;
+export type DesignStatus = (typeof DESIGN_STATUSES)[number];
+
+export function isDesignStatus(value: string): value is DesignStatus {
+  return DESIGN_STATUSES.some((status) => status === value);
+}
 
 export type DesignTemplate = {
   key: string;
@@ -15,6 +36,7 @@ export type DesignTemplate = {
   accent: string;
   ink: string;
   icon: string;
+  aspectRatio?: string;
 };
 
 export type DesignContent = {
@@ -42,10 +64,45 @@ export type DesignContent = {
 
 export type DesignAdvice = {
   concept: string;
-  palette: string[];
+  title: string;
+  caption: string;
+  font: string;
+  palette: Array<{ label: string; hex: string }>;
   template: string;
   layout: string;
   guidance: string[];
+};
+
+export type CreativeFieldLabels = {
+  headline: string;
+  subtitle: string;
+  body: string;
+};
+
+export const CREATIVE_FIELD_LABELS: Partial<Record<DesignType, CreativeFieldLabels>> = {
+  logo: { headline: "Brand or project name", subtitle: "Tagline", body: "Short brand description" },
+  "youtube-thumbnail": { headline: "Video title", subtitle: "Hook or episode", body: "Channel or creator name" },
+  instagram: { headline: "Post headline", subtitle: "Supporting line", body: "Caption or handle" },
+  "event-banner": { headline: "Event name", subtitle: "Date and time", body: "Venue or call to action" },
+  "invitation-card": { headline: "Occasion", subtitle: "Host or honouree", body: "Date, time, venue, and RSVP" },
+  certificate: { headline: "Certificate title", subtitle: "Recognition", body: "Achievement details" },
+  "id-card": { headline: "Card heading", subtitle: "Organization or campus", body: "Contact or access details" },
+  "project-report": { headline: "Report title", subtitle: "Course or project type", body: "Summary or submission details" },
+  "business-card": { headline: "Studio or business name", subtitle: "Role or tagline", body: "Contact details" },
+  "celebration-poster": { headline: "Celebration headline", subtitle: "Person or occasion", body: "Date, place, or message" },
+};
+
+const CREATIVE_DEFAULTS: Partial<Record<DesignType, Partial<DesignContent>>> = {
+  logo: { headline: "Northstar Studio", subtitle: "Made for meaningful ideas", body: "Identity · Stories · Community", category: "Student brand" },
+  "youtube-thumbnail": { headline: "Study smarter", subtitle: "5 tips in 5 minutes", body: "DESIGNIFY · NEW VIDEO", category: "YouTube" },
+  instagram: { headline: "Build your portfolio", subtitle: "One idea a day", body: "Save this for your next project · @designify", category: "Instagram" },
+  "event-banner": { headline: "Create together", subtitle: "Design Week · 2026", body: "Workshops · Music · Student showcase", category: "College event" },
+  "invitation-card": { headline: "You’re invited", subtitle: "The Spring Showcase", body: "Friday · 6:00 PM · Campus Hall", category: "Invitation" },
+  certificate: { headline: "Certificate of Achievement", subtitle: "Presented in recognition of", body: "Outstanding dedication and creative work.", category: "Certificate" },
+  "id-card": { headline: "STUDENT", subtitle: "Campus community", body: "Valid through 2026", category: "Student ID" },
+  "project-report": { headline: "Project report", subtitle: "A study in sustainable systems", body: "Submitted as part of the academic programme.", subject: "Sustainable campus design", category: "Academic" },
+  "business-card": { headline: "Northstar Studio", subtitle: "Student designer", body: "hello@northstar.studio · northstar.example", category: "Business" },
+  "celebration-poster": { headline: "Make a wish", subtitle: "Happy birthday, Jamie!", body: "Cake · Music · Good company", category: "Celebration" },
 };
 
 export const DESIGN_TYPES: Array<{
@@ -83,6 +140,16 @@ export const DESIGN_TYPES: Array<{
     description: "Give every submission a polished first page.",
     icon: "notebook-pen",
   },
+  { type: "logo", title: "Logo maker", shortTitle: "Logos", description: "Create a visual signature for a project, club, or idea.", icon: "sparkles" },
+  { type: "youtube-thumbnail", title: "YouTube thumbnail maker", shortTitle: "Thumbnails", description: "Design bold video covers that stand out in a feed.", icon: "file-image" },
+  { type: "instagram", title: "Instagram post & story designer", shortTitle: "Social posts", description: "Create share-ready posts and vertical stories.", icon: "palette" },
+  { type: "event-banner", title: "College event banner", shortTitle: "Event banners", description: "Make a wide, welcoming banner for campus events.", icon: "presentation" },
+  { type: "invitation-card", title: "Invitation card maker", shortTitle: "Invitations", description: "Set the tone for a celebration, showcase, or gathering.", icon: "notebook-pen" },
+  { type: "certificate", title: "Certificate designer", shortTitle: "Certificates", description: "Recognize effort with a polished certificate.", icon: "graduation-cap" },
+  { type: "id-card", title: "ID card designer", shortTitle: "ID cards", description: "Lay out a clear student, club, or event identity card.", icon: "file-user" },
+  { type: "project-report", title: "Project report designer", shortTitle: "Reports", description: "Give academic reports a structured, professional cover.", icon: "file-text" },
+  { type: "business-card", title: "Business card designer", shortTitle: "Business cards", description: "Share your contact details with a confident first impression.", icon: "folder-open" },
+  { type: "celebration-poster", title: "Birthday & celebration posters", shortTitle: "Celebration posters", description: "Make birthdays and milestones feel memorable.", icon: "sparkles" },
 ];
 
 export const TEMPLATES: DesignTemplate[] = [
@@ -240,6 +307,26 @@ export const TEMPLATES: DesignTemplate[] = [
     ink: "#392819",
     icon: "file-text",
   },
+  { key: "logo-minimal", type: "logo", name: "Northstar mark", category: "Professional", description: "A centered, versatile identity with room to breathe.", background: "#f6f1ff", accent: "#7553c8", ink: "#211b33", icon: "sparkles", aspectRatio: "1 / 1" },
+  { key: "logo-bold", type: "logo", name: "Studio signal", category: "College club", description: "A confident badge for student teams and creative clubs.", background: "#152b48", accent: "#f1b85b", ink: "#ffffff", icon: "sparkles", aspectRatio: "1 / 1" },
+  { key: "thumbnail-study", type: "youtube-thumbnail", name: "Study sprint", category: "Education", description: "Strong contrast and oversized type for learning videos.", background: "#102b50", accent: "#58a1ed", ink: "#ffffff", icon: "file-image", aspectRatio: "16 / 9" },
+  { key: "thumbnail-creator", type: "youtube-thumbnail", name: "Creator spotlight", category: "Social media", description: "Warm editorial color for interviews and creator stories.", background: "#3a1c53", accent: "#ffb36b", ink: "#ffffff", icon: "sparkles", aspectRatio: "16 / 9" },
+  { key: "instagram-post", type: "instagram", name: "Square story note", category: "Social media", description: "A square post with a clear headline and caption space.", background: "#fff0f4", accent: "#d6538c", ink: "#422036", icon: "palette", aspectRatio: "1 / 1" },
+  { key: "instagram-story", type: "instagram", name: "Vertical moment", category: "Social media", description: "A full-height story layout for announcements and takeovers.", background: "#28124b", accent: "#b48bff", ink: "#ffffff", icon: "palette", aspectRatio: "9 / 16" },
+  { key: "event-banner-night", type: "event-banner", name: "Campus after dark", category: "College event", description: "A wide banner for evening events and showcases.", background: "#201138", accent: "#c27bff", ink: "#ffffff", icon: "presentation", aspectRatio: "3 / 1" },
+  { key: "event-banner-fair", type: "event-banner", name: "Spring fair", category: "Festival", description: "A lively campus banner with a bright seasonal accent.", background: "#eaf7f1", accent: "#188867", ink: "#173c32", icon: "presentation", aspectRatio: "3 / 1" },
+  { key: "invitation-classic", type: "invitation-card", name: "Gathering, gracefully", category: "Invitation", description: "An elegant layout for formal campus and family events.", background: "#faf4eb", accent: "#ae7a42", ink: "#392819", icon: "notebook-pen", aspectRatio: "5 / 7" },
+  { key: "invitation-celebration", type: "invitation-card", name: "A little celebration", category: "Festival", description: "Warm colors for birthdays, launches, and student parties.", background: "#fff0f4", accent: "#fb7185", ink: "#4c1d40", icon: "party-popper", aspectRatio: "5 / 7" },
+  { key: "certificate-merit", type: "certificate", name: "Merit & milestone", category: "Education", description: "A formal landscape certificate with a clear recipient focus.", background: "#fffdf5", accent: "#a98238", ink: "#332b1e", icon: "graduation-cap", aspectRatio: "11 / 8.5" },
+  { key: "certificate-workshop", type: "certificate", name: "Workshop complete", category: "College", description: "A contemporary award for workshops and campus events.", background: "#f2edff", accent: "#7956dd", ink: "#261749", icon: "graduation-cap", aspectRatio: "11 / 8.5" },
+  { key: "id-card-campus", type: "id-card", name: "Campus essential", category: "College", description: "A compact identity layout for students and campus teams.", background: "#edf6ff", accent: "#367bc6", ink: "#16314c", icon: "file-user", aspectRatio: "3 / 4" },
+  { key: "id-card-creative", type: "id-card", name: "Creative crew", category: "College club", description: "An expressive member card for student organizations.", background: "#28124b", accent: "#9b69f5", ink: "#ffffff", icon: "file-user", aspectRatio: "3 / 4" },
+  { key: "report-structured", type: "project-report", name: "Research framework", category: "Education", description: "A refined cover for academic reports and research work.", background: "#f3f0ff", accent: "#6e55c4", ink: "#211b3f", icon: "file-text", aspectRatio: "210 / 297" },
+  { key: "report-fieldnotes", type: "project-report", name: "Field notes", category: "Project", description: "A calm, structured cover for practical project reports.", background: "#eaf3ff", accent: "#3575d3", ink: "#15305d", icon: "file-text", aspectRatio: "210 / 297" },
+  { key: "business-card-studio", type: "business-card", name: "Studio contact", category: "Business", description: "A crisp landscape card for student services and portfolios.", background: "#ffffff", accent: "#7553c8", ink: "#211b33", icon: "folder-open", aspectRatio: "3.5 / 2" },
+  { key: "business-card-campus", type: "business-card", name: "Campus connection", category: "College", description: "A friendly card for clubs, peer groups, and campus roles.", background: "#eff6ff", accent: "#3b82f6", ink: "#172554", icon: "folder-open", aspectRatio: "3.5 / 2" },
+  { key: "celebration-birthday", type: "celebration-poster", name: "Birthday glow", category: "Birthday", description: "Bright, joyful type for a birthday worth celebrating.", background: "#fff0f4", accent: "#fb7185", ink: "#4c1d40", icon: "sparkles", aspectRatio: "4 / 5" },
+  { key: "celebration-party", type: "celebration-poster", name: "Big day energy", category: "Festival", description: "Colorful, energetic artwork for parties and milestones.", background: "#fff5db", accent: "#f59e0b", ink: "#422006", icon: "sparkles", aspectRatio: "4 / 5" },
 ];
 
 export const COLOR_PALETTES = [
@@ -327,6 +414,7 @@ export function createInitialContent(
         body: "Close with a useful next step, question, or conclusion.",
       },
     ],
+    ...(CREATIVE_DEFAULTS[type] ?? {}),
   };
 }
 
@@ -335,6 +423,20 @@ function asRecord(value: Json): Record<string, Json | undefined> {
     return value;
   }
   return {};
+}
+
+export function getFavoriteTemplateKeys(preferences: Json): string[] {
+  const saved = asRecord(preferences)["favorite_template_keys"];
+  return Array.isArray(saved) ? saved.filter((key): key is string => typeof key === "string") : [];
+}
+
+export function withFavoriteTemplateKeys(preferences: Json, keys: string[]): NonNullable<Json> {
+  const next: Record<string, Json> = {};
+  for (const [key, value] of Object.entries(asRecord(preferences))) {
+    if (value !== undefined) next[key] = value;
+  }
+  next["favorite_template_keys"] = [...new Set(keys)];
+  return next;
 }
 
 function stringValue(record: Record<string, Json | undefined>, key: string, fallback = "") {

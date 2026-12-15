@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createInitialContent, getTemplate, parseDesignContent } from "@/lib/designify";
+import { DESIGN_STATUSES, DESIGN_TYPES, TEMPLATES, createInitialContent, getFavoriteTemplateKeys, getTemplate, isDesignStatus, parseDesignContent, withFavoriteTemplateKeys } from "@/lib/designify";
 import { designAdviceSchema } from "@/lib/designify-ai";
 import type { ProfileRow } from "@/lib/designify";
 
@@ -37,12 +37,40 @@ describe("Designify starter content", () => {
     expect(content.headline).toBe("My research story");
     expect(content.slides).toEqual([{ title: "What I found", body: "Three clear takeaways." }]);
   });
+
+  it("keeps all ten additional design categories available with templates", () => {
+    const requestedTypes = [
+      "logo", "youtube-thumbnail", "instagram", "event-banner", "invitation-card",
+      "certificate", "id-card", "project-report", "business-card", "celebration-poster",
+    ];
+
+    expect(DESIGN_TYPES.map((entry) => entry.type)).toEqual(expect.arrayContaining(requestedTypes));
+    for (const type of requestedTypes) {
+      expect(TEMPLATES.filter((template) => template.type === type).length).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it("stores template favorites without replacing other profile preferences", () => {
+    const saved = withFavoriteTemplateKeys({ theme: "dark", favorite_template_keys: ["old"] }, ["logo-minimal"]);
+
+    expect(getFavoriteTemplateKeys(saved)).toEqual(["logo-minimal"]);
+    expect(saved).toMatchObject({ theme: "dark" });
+  });
+
+  it("accepts only the requested project statuses", () => {
+    expect(DESIGN_STATUSES).toEqual(["Pending", "In Progress", "Completed"]);
+    expect(isDesignStatus("In Progress")).toBe(true);
+    expect(isDesignStatus("Archived")).toBe(false);
+  });
 });
 
 describe("Designify AI palette output", () => {
   it("turns named hex colors into usable labeled swatches", () => {
     const advice = designAdviceSchema.parse({
       concept: "Small actions, lasting impact",
+      title: "Make every bottle count",
+      caption: "Small choices make a greener campus.",
+      font: "Manrope",
       palette: ["Forest green #145A32", "Warm white #FFF7E1", "Sunshine yellow #F4C430"],
       template: "Portrait campus poster",
       layout: "Bold headline with three clear points",
@@ -54,5 +82,7 @@ describe("Designify AI palette output", () => {
       { label: "Warm white", hex: "#FFF7E1" },
       { label: "Sunshine yellow", hex: "#F4C430" },
     ]);
+    expect(advice.title).toBe("Make every bottle count");
+    expect(advice.font).toBe("Manrope");
   });
 });

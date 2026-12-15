@@ -7,14 +7,14 @@ import { designAdviceSchema } from "./designify-ai";
 
 export const getDesignAdvice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ brief: z.string().trim().min(8).max(1000) }).parse(input))
+  .inputValidator((input) => z.object({ brief: z.string().trim().min(8).max(1000), category: z.string().trim().min(1).max(80) }).parse(input))
   .handler(async ({ data }) => {
     try {
       const stream = await streamResponse({
         model: "openai/gpt-6-astra",
         instructions:
-          "You are Designify’s helpful academic design assistant. Give practical, student-friendly advice for creating posters, presentations, resumes, and assignment covers. Return the requested JSON only. Include 3–6 palette entries, each formatted as a short color name followed by a six-digit hex value (for example, Forest green #145A32). Keep the layout easy to build and the guidance concise.",
-        input: [{ role: "user", content: `Design brief: ${data.brief}` }],
+          "You are Designify’s student creative assistant. Give practical advice tailored to the selected design category. Return JSON only with a memorable title, a ready-to-use caption, a font from DM Sans, Manrope, Georgia, Arial, or Trebuchet MS, 3–6 palette entries formatted as a short color name followed by a six-digit hex value (for example, Forest green #145A32), a suitable template, a clear layout, and concise next steps.",
+        input: [{ role: "user", content: `Selected category: ${data.category}\nDesign brief: ${data.brief}` }],
         reasoning: { effort: "low" },
         text: {
           format: {
@@ -25,12 +25,15 @@ export const getDesignAdvice = createServerFn({ method: "POST" })
               type: "object",
               properties: {
                 concept: { type: "string" },
+                title: { type: "string" },
+                caption: { type: "string" },
+                font: { type: "string" },
                 palette: { type: "array", items: { type: "string" } },
                 template: { type: "string" },
                 layout: { type: "string" },
                 guidance: { type: "array", items: { type: "string" } },
               },
-              required: ["concept", "palette", "template", "layout", "guidance"],
+              required: ["concept", "title", "caption", "font", "palette", "template", "layout", "guidance"],
               additionalProperties: false,
             },
           },
