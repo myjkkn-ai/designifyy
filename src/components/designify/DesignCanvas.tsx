@@ -28,7 +28,7 @@ export function DesignCanvas({
     const posterStyle: CSSProperties = {
       ...tone,
       backgroundImage: imageUrl
-        ? `linear-gradient(180deg, color-mix(in srgb, ${content.backgroundColor} 28%, transparent), color-mix(in srgb, ${content.backgroundColor} 93%, transparent)), url("${imageUrl}")`
+        ? "linear-gradient(180deg, rgba(30, 20, 45, 0.16), rgba(30, 20, 45, 0.4))"
         : `radial-gradient(circle at 88% 18%, color-mix(in srgb, ${content.accentColor} 50%, transparent), transparent 34%), linear-gradient(150deg, ${content.backgroundColor}, color-mix(in srgb, ${content.backgroundColor} 55%, ${content.accentColor}))`,
       backgroundSize: "cover",
       backgroundPosition: "center",

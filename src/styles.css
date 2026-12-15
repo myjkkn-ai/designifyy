@@ -637,15 +637,15 @@
 /* Canvas artwork: kept on the canvas so the same design can be exported */
 .design-canvas { position: relative; width: 100%; overflow: hidden; isolation: isolate; font-family: "DM Sans", sans-serif; }
 .poster-canvas { aspect-ratio: 4 / 5; display: flex; flex-direction: column; justify-content: space-between; padding: 7.5% 7%; }
-.poster-background-image { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.poster-canvas::before { position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, rgb(26 17 40 / 26%), rgb(26 17 40 / 62%)); content: ""; }
-.canvas-orbit { position: absolute; z-index: -1; border: 1px solid rgb(255 255 255 / 31%); border-radius: 50%; pointer-events: none; }
+.poster-background-image { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.poster-canvas::before { position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgb(26 17 40 / 26%), rgb(26 17 40 / 62%)); content: ""; }
+.canvas-orbit { position: absolute; z-index: 2; border: 1px solid rgb(255 255 255 / 31%); border-radius: 50%; pointer-events: none; }
 .canvas-orbit-one { top: 11%; right: -17%; width: 53%; aspect-ratio: 1; }
 .canvas-orbit-two { top: 16%; right: -5%; width: 38%; aspect-ratio: 1; }
-.poster-canvas-topline, .poster-canvas-bottom { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.poster-canvas-topline, .poster-canvas-bottom { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .poster-pill { max-width: 70%; overflow: hidden; border-radius: 999px; padding: 6px 11px; color: #fff; font-size: clamp(7px, 1vw, 11px); font-weight: 800; letter-spacing: .8px; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .poster-edition { color: rgb(255 255 255 / 75%); font-size: clamp(6px, .8vw, 9px); font-weight: 800; letter-spacing: 1px; white-space: nowrap; }
-.poster-canvas-copy { position: relative; z-index: 1; max-width: 88%; margin-top: auto; margin-bottom: auto; }
+.poster-canvas-copy { position: relative; z-index: 3; max-width: 88%; margin-top: auto; margin-bottom: auto; }
 .poster-kicker, .canvas-eyebrow { margin: 0 0 13px; font-size: clamp(7px, 1vw, 12px); font-weight: 800; letter-spacing: 1.8px; text-transform: uppercase; }
 .poster-canvas-copy h2 { margin: 0; font-family: "Manrope", sans-serif; font-size: clamp(30px, 5.8vw, 68px); font-weight: 800; letter-spacing: -.07em; line-height: .94; overflow-wrap: anywhere; }
 .poster-canvas-body { max-width: 95%; margin: 17px 0 0; color: inherit; font-size: clamp(9px, 1.3vw, 15px); line-height: 1.65; }

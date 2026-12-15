@@ -75,7 +75,7 @@ async function makePptx(content: DesignContent, title: string) {
 
 export async function buildExportFiles(node: HTMLElement, type: DesignType, content: DesignContent, title: string): Promise<PreparedDesignFiles> {
   const { toBlob } = await import("html-to-image");
-  const png = await toBlob(node, { pixelRatio: 2, cacheBust: true, backgroundColor: content.backgroundColor });
+  const png = await toBlob(node, { pixelRatio: 2, cacheBust: true, skipFonts: true, backgroundColor: content.backgroundColor });
   if (!png) throw new Error("The preview could not be turned into an image.");
   const imageData = await blobAsDataUrl(png);
   const { jsPDF } = await import("jspdf");
