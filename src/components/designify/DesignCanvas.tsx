@@ -36,6 +36,7 @@ export function DesignCanvas({
 
     return (
       <div className={`design-canvas poster-canvas ${className}`} style={posterStyle}>
+        {imageUrl && <img className="poster-background-image" src={imageUrl} alt="" aria-hidden="true" width={960} height={1200} crossOrigin="anonymous" />}
         <div className="canvas-orbit canvas-orbit-one" />
         <div className="canvas-orbit canvas-orbit-two" />
         <div className="poster-canvas-topline">

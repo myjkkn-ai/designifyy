@@ -1,5 +1,4 @@
 # Roadmap
 
-- Build Designify’s responsive student dashboard and creation flows for posters, presentations, resumes, and assignment covers.
-- Add account access, persistent saved designs, and functional exports.
-- Add the AI Design Assistant and verify the app experience.
+- Finish Designify's responsive dashboard, editors, account access, saved projects, exports, and AI assistant.
+- Verify the public landing page, signed-in flows, saved-design access, and browser downloads.

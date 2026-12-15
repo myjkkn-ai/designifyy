@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project decisions
+- Keep page-level route files in `src/routes`, shared student-design screens in `src/components/designify`, and reusable data/export logic in `src/lib`; this keeps feature UI separate from routing and persistence.

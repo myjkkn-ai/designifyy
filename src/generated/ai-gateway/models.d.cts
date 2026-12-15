@@ -12,7 +12,7 @@ declare module "@lovable.dev/ai-gateway" {
     "speech": "google/gemini-2.5-flash-lite-preview-tts" | "google/gemini-2.5-flash-tts" | "google/gemini-2.5-pro-tts" | "google/gemini-3.1-flash-tts-preview" | "openai/gpt-4o-mini-tts";
     "transcription": "google/gemini-3.5-transcribe" | "openai/gpt-4o-mini-transcribe" | "openai/gpt-4o-transcribe";
     "music": never;
-    "videos": "google/gemini-omni-1.1-flash" | "google/veo-3.1" | "google/veo-3.1-fast" | "google/veo-3.1-lite";
+    "videos": "google/veo-3.1" | "google/veo-3.1-fast" | "google/veo-3.1-lite";
     "systemone": never;
     "live": never;
   }

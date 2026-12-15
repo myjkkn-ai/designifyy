@@ -1,0 +1,322 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Download,
+  FileDown,
+  FileImage,
+  ImagePlus,
+  LoaderCircle,
+  Palette,
+  Plus,
+  Presentation,
+  Save,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+
+import { DesignCanvas } from "@/components/designify/DesignCanvas";
+import { COLOR_PALETTES, DESIGN_TYPES, createInitialContent, getTemplate, getTemplates, parseDesignContent, type DesignContent, type DesignTemplate, type DesignType, type ProfileRow } from "@/lib/designify";
+import { designQueryOptions, profileQueryOptions } from "@/lib/designify-data";
+import { buildExportFiles, deliverFile, type PreparedDesignFiles } from "@/lib/designify-export";
+import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+
+type EditorScreenProps = { type: DesignType; userId: string; designId: string | null; initialTemplateKey: string | null };
+
+const FONT_OPTIONS = ["DM Sans", "Manrope", "Georgia", "Arial", "Trebuchet MS"];
+
+function safeFileName(value: string) {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "designify-project";
+}
+
+export function EditorScreen({ type, userId, designId, initialTemplateKey }: EditorScreenProps) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const [templateKey, setTemplateKey] = useState(initialTemplateKey ?? getTemplates(type)[0]?.key ?? "campus-event");
+  const selectedTemplate = useMemo(() => getTemplate(templateKey), [templateKey]);
+  const { data: profile } = useQuery(profileQueryOptions(userId));
+  const designQuery = useQuery({
+    ...designQueryOptions(designId ?? "new-design", userId),
+    enabled: Boolean(designId),
+  });
+  const initialContent = useMemo(() => createInitialContent(type, selectedTemplate, profile ?? null), [type, selectedTemplate, profile]);
+  const [content, setContent] = useState<DesignContent>(initialContent);
+  const [title, setTitle] = useState(initialContent.headline || "Untitled design");
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [savingMessage, setSavingMessage] = useState("");
+  const [uploadMessage, setUploadMessage] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [preparedFiles, setPreparedFiles] = useState<PreparedDesignFiles | null>(null);
+  const [exportError, setExportError] = useState("");
+  const availableTemplates = useMemo(() => getTemplates(type), [type]);
+  const currentDesign = designQuery.data;
+
+  useEffect(() => {
+    setTemplateKey(initialTemplateKey ?? getTemplates(type)[0]?.key ?? "campus-event");
+  }, [initialTemplateKey, type]);
+
+  useEffect(() => {
+    if (!designId) {
+      setContent(initialContent);
+      setTitle(initialContent.headline || "Untitled design");
+      return;
+    }
+    if (!currentDesign || currentDesign.id !== designId) return;
+    const loadedContent = parseDesignContent(currentDesign.content);
+    setContent(loadedContent);
+    setTitle(currentDesign.title);
+    setTemplateKey(currentDesign.template_key);
+  }, [currentDesign, designId, initialContent]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!content.imagePath) {
+      setImageUrl(null);
+      return;
+    }
+    void supabase.storage.from("design-uploads").createSignedUrl(content.imagePath, 3600).then(({ data, error }) => {
+      if (cancelled) return;
+      if (error) {
+        setImageUrl(null);
+        setUploadMessage("This uploaded image is no longer available. You can add it again.");
+        return;
+      }
+      setImageUrl(data.signedUrl);
+    });
+    return () => { cancelled = true; };
+  }, [content.imagePath]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setPreparedFiles(null);
+    setExportError("");
+    const timer = window.setTimeout(() => {
+      const node = canvasRef.current;
+      if (!node) return;
+      void buildExportFiles(node, type, content, title).then((files) => {
+        if (!cancelled) setPreparedFiles(files);
+      }).catch(() => {
+        if (!cancelled) setExportError("We couldn't prepare the downloads yet. Try again after the preview has finished updating.");
+      });
+    }, 650);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [content, title, type, templateKey, imageUrl]);
+
+  const saveDesign = useMutation({
+    mutationFn: async () => {
+      const savedContent: Json = {
+        ...content,
+        slides: content.slides.map((slide) => ({ title: slide.title, body: slide.body })),
+      };
+      const values = {
+        user_id: userId,
+        title: title.trim() || "Untitled design",
+        design_type: type,
+        template_key: selectedTemplate.key,
+        content: savedContent,
+        updated_at: new Date().toISOString(),
+      };
+      if (designId) {
+        const { data, error } = await supabase.from("designs").update(values).eq("id", designId).eq("user_id", userId).select("*").maybeSingle();
+        if (error) throw error;
+        if (!data) throw new Error("This design could not be found. Return to My designs and open it again.");
+        return data;
+      }
+      const { data, error } = await supabase.from("designs").insert(values).select("*").single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async (saved) => {
+      setSavingMessage("Saved to My designs.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["designify", "designs", userId] }),
+        queryClient.invalidateQueries({ queryKey: ["designify", "design", userId] }),
+      ]);
+      if (saved.id !== designId) {
+        await navigate({ to: "/editor/$type", params: { type }, search: { id: saved.id, template: selectedTemplate.key } });
+      }
+    },
+    onError: () => setSavingMessage("We couldn't save this design. Please check your connection and try again."),
+  });
+
+  function updateContent<K extends keyof DesignContent>(key: K, value: DesignContent[K]) {
+    setContent((current) => ({ ...current, [key]: value }));
+    setSavingMessage("");
+  }
+
+  function chooseTemplate(template: DesignTemplate) {
+    setTemplateKey(template.key);
+    setContent((current) => ({
+      ...current,
+      category: template.category,
+      backgroundColor: template.background,
+      accentColor: template.accent,
+    }));
+    setSavingMessage("");
+  }
+
+  async function uploadImage(file: File | undefined) {
+    if (!file) return;
+    setUploadMessage("");
+    if (!file.type.startsWith("image/")) {
+      setUploadMessage("Choose an image file to add it to your poster.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadMessage("Images need to be 10 MB or smaller.");
+      return;
+    }
+    setUploading(true);
+    const path = `${userId}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, "-")}`;
+    try {
+      const { error } = await supabase.storage.from("design-uploads").upload(path, file, { contentType: file.type, upsert: false });
+      if (error) throw error;
+      const { data, error: signedUrlError } = await supabase.storage.from("design-uploads").createSignedUrl(path, 3600);
+      if (signedUrlError) throw signedUrlError;
+      const oldPath = content.imagePath;
+      setContent((current) => ({ ...current, imagePath: path }));
+      setImageUrl(data.signedUrl);
+      setUploadMessage("Image added to your private design files.");
+      if (oldPath) void supabase.storage.from("design-uploads").remove([oldPath]);
+    } catch {
+      setUploadMessage("We couldn't upload that image. Please try a smaller file and try again.");
+    } finally {
+      setUploading(false);
+      if (imageInputRef.current) imageInputRef.current.value = "";
+    }
+  }
+
+  async function removeImage() {
+    const oldPath = content.imagePath;
+    setContent((current) => ({ ...current, imagePath: "" }));
+    setImageUrl(null);
+    setUploadMessage("Image removed from this design.");
+    if (oldPath) await supabase.storage.from("design-uploads").remove([oldPath]);
+  }
+
+  function updateSlide(index: number, field: "title" | "body", value: string) {
+    setContent((current) => ({
+      ...current,
+      slides: current.slides.map((slide, slideIndex) => slideIndex === index ? { ...slide, [field]: value } : slide),
+    }));
+  }
+
+  const titleForFile = safeFileName(title);
+  const pageType = DESIGN_TYPES.find((entry) => entry.type === type);
+
+  if (designId && designQuery.isLoading) return <div className="route-pending">Opening your saved design…</div>;
+  if (designId && !currentDesign) return <div className="editor-not-found"><span className="section-overline">CANVAS NOT FOUND</span><h1>This design isn’t here.</h1><p>It may have been deleted or moved out of your archive.</p><Link to="/my-designs" className="button button-primary">Back to My designs <ArrowRight size={16} /></Link></div>;
+
+  return (
+    <div className="workspace-page editor-page">
+      <div className="editor-topbar">
+        <Link to="/dashboard" className="editor-back-link"><ArrowLeft size={16} /> Back to studio</Link>
+        <div className="editor-topbar-title"><span className="editor-type-icon">{type === "presentation" ? <Presentation size={16} /> : <FileImage size={16} />}</span><span>{pageType?.title ?? "Design editor"}</span></div>
+        <div className="editor-top-actions">
+          <span className="editor-save-status" role="status">{saveDesign.isPending ? <><LoaderCircle size={14} className="spin" /> Saving…</> : savingMessage}</span>
+          <button type="button" className="button button-primary editor-save-button" disabled={saveDesign.isPending} onClick={() => saveDesign.mutate()}><Save size={16} /> Save</button>
+        </div>
+      </div>
+
+      <div className="editor-title-row"><div><span className="section-overline">MAKE IT YOURS</span><h1>{title}</h1></div><span className="editor-private-chip"><span /> PRIVATE WORKSPACE</span></div>
+      <div className="editor-workspace">
+        <section className="editor-controls">
+          <div className="editor-control-block">
+            <div className="editor-block-heading"><span>01</span><div><h2>Start with a template</h2><p>Choose a look to build on.</p></div><ChevronDown size={16} /></div>
+            <div className="template-picker">
+              {availableTemplates.map((template) => (
+                <button key={template.key} type="button" className={`template-choice${templateKey === template.key ? " template-choice-selected" : ""}`} onClick={() => chooseTemplate(template)} aria-pressed={templateKey === template.key}>
+                  <span className="template-choice-preview" style={{ backgroundColor: template.background }}><i style={{ backgroundColor: template.accent }} /><b>{template.type === "poster" ? "Aa" : template.type === "presentation" ? "01" : template.type === "resume" ? "CV" : "A+"}</b></span>
+                  <span className="template-choice-copy"><strong>{template.name}</strong><small>{template.category}</small></span>
+                  {templateKey === template.key && <Check size={15} className="template-choice-check" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="editor-control-block">
+            <div className="editor-block-heading"><span>02</span><div><h2>Your details</h2><p>Good work starts with your words.</p></div></div>
+            <div className="editor-form-fields">
+              <label className="form-field"><span>Project name</span><input value={title} onChange={(event) => { setTitle(event.target.value); setSavingMessage(""); }} placeholder="Untitled design" /></label>
+              {type === "poster" && <>
+                <label className="form-field"><span>Headline</span><input value={content.headline} onChange={(event) => updateContent("headline", event.target.value)} placeholder="Your big idea" /></label>
+                <label className="form-field"><span>Short description</span><input value={content.subtitle} onChange={(event) => updateContent("subtitle", event.target.value)} placeholder="A little more about the event" /></label>
+                <label className="form-field"><span>Details</span><textarea rows={3} value={content.body} onChange={(event) => updateContent("body", event.target.value)} placeholder="Time, place, or the detail that matters most" /></label>
+                <label className="form-field"><span>Category</span><input value={content.category} onChange={(event) => updateContent("category", event.target.value)} placeholder="College event" /></label>
+              </>}
+              {type === "presentation" && <>
+                <label className="form-field"><span>Presentation title</span><input value={content.headline} onChange={(event) => updateContent("headline", event.target.value)} placeholder="Your presentation title" /></label>
+                <label className="form-field"><span>Subtitle</span><input value={content.subtitle} onChange={(event) => updateContent("subtitle", event.target.value)} placeholder="A short description of your topic" /></label>
+                <div className="slide-editor-list"><div className="slide-editor-title"><span>YOUR SLIDES</span><button type="button" onClick={() => updateContent("slides", [...content.slides, { title: "New slide", body: "Add a clear point for your audience." }])}><Plus size={14} /> Add slide</button></div>
+                  {content.slides.map((slide, index) => <div className="slide-editor-card" key={`${index}-${slide.title}`}><div className="slide-editor-card-top"><span>SLIDE {String(index + 1).padStart(2, "0")}</span>{content.slides.length > 1 && <button type="button" aria-label={`Remove slide ${index + 1}`} onClick={() => updateContent("slides", content.slides.filter((_item, slideIndex) => slideIndex !== index))}><X size={14} /></button>}</div><input aria-label={`Slide ${index + 1} title`} value={slide.title} onChange={(event) => updateSlide(index, "title", event.target.value)} /><textarea aria-label={`Slide ${index + 1} body`} rows={2} value={slide.body} onChange={(event) => updateSlide(index, "body", event.target.value)} /></div>)}
+                </div>
+              </>}
+              {type === "resume" && <>
+                <label className="form-field"><span>Your name</span><input value={content.name} onChange={(event) => updateContent("name", event.target.value)} placeholder="Your name" /></label>
+                <label className="form-field"><span>Role or headline</span><input value={content.role} onChange={(event) => updateContent("role", event.target.value)} placeholder="Student · Aspiring professional" /></label>
+                <label className="form-field"><span>Profile</span><textarea rows={3} value={content.body} onChange={(event) => updateContent("body", event.target.value)} placeholder="A short introduction about your goals" /></label>
+                <label className="form-field"><span>Education</span><textarea rows={2} value={content.education} onChange={(event) => updateContent("education", event.target.value)} placeholder="Degree, college, graduation year" /></label>
+                <label className="form-field"><span>Experience & projects</span><textarea rows={3} value={content.experience} onChange={(event) => updateContent("experience", event.target.value)} placeholder="Projects, internships, or campus activities" /></label>
+                <label className="form-field"><span>Skills</span><textarea rows={2} value={content.skills} onChange={(event) => updateContent("skills", event.target.value)} placeholder="Research, communication, collaboration" /></label>
+              </>}
+              {type === "cover" && <>
+                <label className="form-field"><span>Subject or project title</span><input value={content.subject} onChange={(event) => updateContent("subject", event.target.value)} placeholder="Assignment title" /></label>
+                <label className="form-field"><span>Department</span><input value={content.department} onChange={(event) => updateContent("department", event.target.value)} placeholder="Department of study" /></label>
+                <label className="form-field"><span>Student name</span><input value={content.studentName} onChange={(event) => updateContent("studentName", event.target.value)} placeholder="Your name" /></label>
+                <label className="form-field"><span>Register number</span><input value={content.registerNumber} onChange={(event) => updateContent("registerNumber", event.target.value)} placeholder="Register number" /></label>
+                <label className="form-field"><span>College name</span><input value={content.collegeName} onChange={(event) => updateContent("collegeName", event.target.value)} placeholder="College name" /></label>
+                <label className="form-field"><span>Submission date</span><input type="date" value={content.submissionDate} onChange={(event) => updateContent("submissionDate", event.target.value)} /></label>
+                <label className="form-field"><span>Project type</span><input value={content.subtitle} onChange={(event) => updateContent("subtitle", event.target.value)} placeholder="Assignment / Project" /></label>
+              </>}
+            </div>
+          </div>
+
+          <div className="editor-control-block">
+            <div className="editor-block-heading"><span>03</span><div><h2>Colours & type</h2><p>Make the mood feel like yours.</p></div><Palette size={16} /></div>
+            <div className="palette-quick-picks">{COLOR_PALETTES.map((palette) => <button key={palette.name} type="button" title={palette.name} aria-label={`Use ${palette.name} palette`} onClick={() => setContent((current) => ({ ...current, backgroundColor: palette.background, accentColor: palette.accent }))} className="quick-palette"><i style={{ backgroundColor: palette.background }} /><i style={{ backgroundColor: palette.accent }} /><span>{palette.name}</span></button>)}</div>
+            <div className="color-control-row"><label><span>Background</span><input type="color" value={content.backgroundColor} onChange={(event) => updateContent("backgroundColor", event.target.value)} /></label><label><span>Accent</span><input type="color" value={content.accentColor} onChange={(event) => updateContent("accentColor", event.target.value)} /></label><label className="font-select-field"><span>Font style</span><select value={content.fontFamily} onChange={(event) => updateContent("fontFamily", event.target.value)}>{FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}</select></label></div>
+          </div>
+
+          {type === "poster" && <div className="editor-control-block upload-block"><div className="editor-block-heading"><span>04</span><div><h2>Add your own image</h2><p>Private to your account · up to 10 MB</p></div></div>
+            <input ref={imageInputRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Choose an image for your poster" onChange={(event) => void uploadImage(event.target.files?.[0])} />
+            {imageUrl ? <div className="uploaded-image-row"><img src={imageUrl} alt="Uploaded poster artwork" width={68} height={68} /><span>{uploadMessage || "Image added"}</span><button type="button" aria-label="Remove uploaded image" onClick={() => void removeImage()}><Trash2 size={15} /></button></div> : <button type="button" className="upload-dropzone" disabled={uploading} onClick={() => imageInputRef.current?.click()}>{uploading ? <LoaderCircle size={20} className="spin" /> : <ImagePlus size={20} />}<span><strong>{uploading ? "Adding your image…" : "Choose an image"}</strong><small>PNG, JPG, WebP, or GIF</small></span><Upload size={16} /></button>}
+            {uploadMessage && !imageUrl && <p className="upload-message" role="status">{uploadMessage}</p>}
+          </div>}
+        </section>
+
+        <section className="editor-preview-column" aria-label="Live preview and downloads">
+          <div className="preview-toolbar"><div><span className="preview-live-dot" /><span>LIVE PREVIEW</span></div><span>{type === "presentation" ? "16:9 SLIDE" : type === "poster" ? "PORTRAIT POSTER" : "A4 PORTRAIT"}</span></div>
+          <div className={`canvas-stage canvas-stage-${type}`}>
+            <div className="canvas-stage-glow" />
+            <div ref={canvasRef} className={`canvas-export-frame canvas-export-${type}`}>
+              <DesignCanvas type={type} template={selectedTemplate} content={content} imageUrl={imageUrl} />
+            </div>
+          </div>
+          <div className="preview-under-note"><span>PREVIEW</span><i /> Looks good? Save your work, or get the files ready below.</div>
+          <div className="download-panel">
+            <div className="download-panel-heading"><div><span className="section-overline">TAKE IT WITH YOU</span><h2>Ready when you are.</h2></div><span className="download-heading-icon"><FileDown size={18} /></span></div>
+            <p>Your downloads update automatically with your latest changes.</p>
+            <div className="download-button-row">
+              <button type="button" className="download-action-button" disabled={!preparedFiles?.png} onClick={() => { if (preparedFiles?.png) void deliverFile(preparedFiles.png, `${titleForFile}.png`); }}><span><FileImage size={16} /> PNG</span>{preparedFiles?.png ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>
+              <button type="button" className="download-action-button" disabled={!preparedFiles?.pdf} onClick={() => { if (preparedFiles?.pdf) void deliverFile(preparedFiles.pdf, `${titleForFile}.pdf`); }}><span><FileDown size={16} /> PDF</span>{preparedFiles?.pdf ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>
+              {type === "presentation" && <button type="button" className="download-action-button" disabled={!preparedFiles?.pptx} onClick={() => { if (preparedFiles?.pptx) void deliverFile(preparedFiles.pptx, `${titleForFile}.pptx`); }}><span><Presentation size={16} /> PowerPoint</span>{preparedFiles?.pptx ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>}
+            </div>
+            {exportError ? <p className="export-status export-error" role="alert">{exportError}</p> : <p className="export-status" role="status">{preparedFiles ? "Your files are ready to download." : "Preparing high-quality downloads…"}</p>}
+          </div>
+          <div className="preview-private-note"><span><Check size={14} /></span> Your saved design and uploads stay private to your account.</div>
+        </section>
+      </div>
+    </div>
+  );
+}
