@@ -3,14 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-const adviceSchema = z.object({
-  concept: z.string(),
-  palette: z.array(z.string()),
-  template: z.string(),
-  layout: z.string(),
-  guidance: z.array(z.string()),
-});
+import { designAdviceSchema } from "./designify-ai";
 
 export const getDesignAdvice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -20,7 +13,7 @@ export const getDesignAdvice = createServerFn({ method: "POST" })
       const stream = await streamResponse({
         model: "openai/gpt-6-astra",
         instructions:
-          "You are Designify’s helpful academic design assistant. Give practical, student-friendly advice for creating posters, presentations, resumes, and assignment covers. Return the requested JSON only. Keep the palette specific, the layout easy to build, and the guidance concise.",
+          "You are Designify’s helpful academic design assistant. Give practical, student-friendly advice for creating posters, presentations, resumes, and assignment covers. Return the requested JSON only. Include 3–6 palette entries, each formatted as a short color name followed by a six-digit hex value (for example, Forest green #145A32). Keep the layout easy to build and the guidance concise.",
         input: [{ role: "user", content: `Design brief: ${data.brief}` }],
         reasoning: { effort: "low" },
         text: {
@@ -49,7 +42,7 @@ export const getDesignAdvice = createServerFn({ method: "POST" })
         if (event.type === "response.output_text.delta") output += event.delta;
       }
 
-      return adviceSchema.parse(JSON.parse(output));
+      return designAdviceSchema.parse(JSON.parse(output));
     } catch (error) {
       if (error instanceof GatewayError) {
         console.error("[Designify AI] Gateway request failed", {

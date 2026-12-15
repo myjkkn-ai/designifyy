@@ -30,6 +30,13 @@ function colorForPresentation(hex: string) {
   return hex.replace("#", "").slice(0, 6).toUpperCase();
 }
 
+function isLightColor(hex: string) {
+  const value = colorForPresentation(hex);
+  const channels = [0, 2, 4].map((offset) => Number.parseInt(value.slice(offset, offset + 2), 16) / 255);
+  const linear = channels.map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+  return (0.2126 * (linear[0] ?? 0) + 0.7152 * (linear[1] ?? 0) + 0.0722 * (linear[2] ?? 0)) > 0.55;
+}
+
 function blobAsDataUrl(blob: Blob) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -50,12 +57,13 @@ async function makePptx(content: DesignContent, title: string) {
     const slide = presentation.addSlide();
     const background = colorForPresentation(content.backgroundColor);
     const accent = colorForPresentation(content.accentColor);
+    const lightBackground = isLightColor(content.backgroundColor);
     slide.background = { color: background };
     slide.addShape(presentation.ShapeType.rect, { x: 0, y: 0, w: 0.2, h: 7.5, fill: { color: accent }, line: { color: accent } });
     slide.addShape(presentation.ShapeType.ellipse, { x: 10.1, y: -1.25, w: 4.1, h: 4.1, fill: { color: accent, transparency: 84 }, line: { color: accent, transparency: 100 } });
     slide.addText(index === 0 ? content.headline || title : item.title, {
       x: 0.85, y: 0.85, w: 10.7, h: 1.35, fontFace: content.fontFamily, fontSize: index === 0 ? 38 : 32,
-      bold: true, color: colorForPresentation(content.backgroundColor) === "FFFFFF" ? "22203A" : "FFFFFF", margin: 0, breakLine: false,
+      bold: true, color: lightBackground ? "302943" : "FFFFFF", margin: 0, breakLine: false,
     });
     if (index === 0 && content.subtitle) {
       slide.addText(content.subtitle, { x: 0.9, y: 2.3, w: 10, h: 0.55, fontFace: content.fontFamily, fontSize: 18, color: accent, margin: 0 });
@@ -63,14 +71,38 @@ async function makePptx(content: DesignContent, title: string) {
     slide.addShape(presentation.ShapeType.line, { x: 0.9, y: 3.05, w: 1.05, h: 0, line: { color: accent, width: 2.5 } });
     slide.addText(index === 0 ? item.body || content.body : item.body, {
       x: 0.9, y: 3.45, w: 10.1, h: 1.45, fontFace: content.fontFamily, fontSize: 21,
-      color: colorForPresentation(content.backgroundColor) === "FFFFFF" ? "45425A" : "F7F3FF", margin: 0,
+      color: lightBackground ? "5D566C" : "F7F3FF", margin: 0,
       breakLine: false, valign: "top",
     });
     slide.addText(`DESIGNIFY   ·   ${String(index + 1).padStart(2, "0")}`, { x: 0.9, y: 6.85, w: 4.2, h: 0.25, fontFace: content.fontFamily, fontSize: 10, charSpacing: 1.2, color: accent, margin: 0 });
   });
   const result = await presentation.write({ outputType: "blob" });
   if (!(result instanceof Blob)) throw new Error("PowerPoint export returned an unexpected file format.");
-  return result;
+  const { strFromU8, strToU8, unzipSync, zipSync } = await import("fflate");
+  const archive = unzipSync(new Uint8Array(await result.arrayBuffer()));
+  const contentTypes = archive["[Content_Types].xml"];
+  const presentationXml = archive["ppt/presentation.xml"];
+  if (!contentTypes || !presentationXml) throw new Error("PowerPoint export is missing required document metadata.");
+
+  archive["[Content_Types].xml"] = strToU8(strFromU8(contentTypes).replace(
+    /<Override\b[^>]*\bPartName="([^"]+)"[^>]*\/>/g,
+    (entry, partName: string) => archive[partName.replace(/^\//, "")] ? entry : "",
+  ));
+
+  let fixedPresentation = strFromU8(presentationXml);
+  const masterList = fixedPresentation.match(/<p:sldMasterIdLst>[\s\S]*?<\/p:sldMasterIdLst>/)?.[0];
+  const notesList = fixedPresentation.match(/<p:notesMasterIdLst>[\s\S]*?<\/p:notesMasterIdLst>/)?.[0];
+  const slideList = fixedPresentation.match(/<p:sldIdLst>[\s\S]*?<\/p:sldIdLst>/)?.[0];
+  if (masterList && notesList && slideList) {
+    fixedPresentation = fixedPresentation
+      .replace(notesList, "")
+      .replace(slideList, "")
+      .replace(masterList, `${masterList}${notesList}${slideList}`);
+  }
+  archive["ppt/presentation.xml"] = strToU8(fixedPresentation);
+
+  const normalized = zipSync(archive, { level: 6 });
+  return new Blob([normalized], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
 }
 
 export async function buildExportFiles(node: HTMLElement, type: DesignType, content: DesignContent, title: string): Promise<PreparedDesignFiles> {

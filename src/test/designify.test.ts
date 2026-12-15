@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createInitialContent, getTemplate, parseDesignContent } from "@/lib/designify";
+import { designAdviceSchema } from "@/lib/designify-ai";
 import type { ProfileRow } from "@/lib/designify";
 
 const student: ProfileRow = {
@@ -35,5 +36,23 @@ describe("Designify starter content", () => {
 
     expect(content.headline).toBe("My research story");
     expect(content.slides).toEqual([{ title: "What I found", body: "Three clear takeaways." }]);
+  });
+});
+
+describe("Designify AI palette output", () => {
+  it("turns named hex colors into usable labeled swatches", () => {
+    const advice = designAdviceSchema.parse({
+      concept: "Small actions, lasting impact",
+      palette: ["Forest green #145A32", "Warm white #FFF7E1", "Sunshine yellow #F4C430"],
+      template: "Portrait campus poster",
+      layout: "Bold headline with three clear points",
+      guidance: ["Keep the headline short."],
+    });
+
+    expect(advice.palette).toEqual([
+      { label: "Forest green", hex: "#145A32" },
+      { label: "Warm white", hex: "#FFF7E1" },
+      { label: "Sunshine yellow", hex: "#F4C430" },
+    ]);
   });
 });

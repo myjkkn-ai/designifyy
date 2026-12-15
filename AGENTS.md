@@ -31,3 +31,4 @@ use the editor.
 
 ## Project decisions
 - Keep page-level route files in `src/routes`, shared student-design screens in `src/components/designify`, and reusable data/export logic in `src/lib`; this keeps feature UI separate from routing and persistence.
+- Keep AI response schemas and palette normalization in `src/lib/designify-ai.ts`, so screens receive validated, display-ready suggestions.
