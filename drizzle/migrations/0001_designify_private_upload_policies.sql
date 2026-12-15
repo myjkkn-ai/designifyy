@@ -1,0 +1,4 @@
+CREATE POLICY "Students can read their own design uploads" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'design-uploads' AND (storage.foldername(name))[1] = (select auth.uid())::text);
+CREATE POLICY "Students can upload to their own design folder" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'design-uploads' AND (storage.foldername(name))[1] = (select auth.uid())::text);
+CREATE POLICY "Students can update their own design uploads" ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'design-uploads' AND (storage.foldername(name))[1] = (select auth.uid())::text) WITH CHECK (bucket_id = 'design-uploads' AND (storage.foldername(name))[1] = (select auth.uid())::text);
+CREATE POLICY "Students can delete their own design uploads" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'design-uploads' AND (storage.foldername(name))[1] = (select auth.uid())::text);
