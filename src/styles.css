@@ -670,6 +670,31 @@
 .editor-form-fields .form-field { gap: 5px; font-size: 9px; }
 .editor-form-fields .form-field input, .editor-form-fields .form-field textarea, .editor-form-fields .form-field select { min-height: 37px; border-radius: 9px; padding-inline: 10px; font-size: 10px; }
 .editor-form-fields .form-field textarea { min-height: 65px; padding-block: 9px; }
+.voice-text-field { min-width: 0; }
+.voice-text-field-heading { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.voice-text-field-heading > label { min-width: 0; color: var(--muted-foreground); font-size: inherit; font-weight: 700; }
+.voice-input { min-width: 0; display: grid; gap: 8px; }
+.voice-input-trigger { min-height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--border); border-radius: 8px; padding: 0 8px; color: var(--secondary-foreground); background: var(--secondary); font-size: 9px; font-weight: 800; white-space: nowrap; transition: border-color .16s ease, background .16s ease, color .16s ease; }
+.voice-input-trigger:hover, .voice-input-trigger-active { border-color: var(--ring); color: var(--primary); background: color-mix(in oklab, var(--primary) 8%, var(--background)); }
+.voice-input-trigger:disabled { cursor: wait; opacity: .72; }
+.voice-input-panel { width: min(420px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: min(80vh, 760px); overflow-y: auto; display: grid; gap: 13px; border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 20px; background: var(--card); }
+.voice-input-panel-heading { display: grid; gap: 6px; padding-right: 20px; text-align: left; }
+.voice-input-panel-heading > span { display: flex; align-items: center; gap: 6px; color: var(--primary); font-size: 8px; font-weight: 900; letter-spacing: .9px; }
+.voice-input-dialog-title { color: var(--foreground); font-family: "Manrope", sans-serif; font-size: 18px; font-weight: 800; }
+.voice-input-dialog-description, .voice-input-hint, .voice-input-status { margin: 0; color: var(--muted-foreground); font-size: 10px; line-height: 1.5; }
+.voice-input-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.voice-action { min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border); border-radius: 8px; padding: 0 9px; color: var(--foreground); background: var(--background); font-size: 9px; font-weight: 800; }
+.voice-action:hover { border-color: var(--ring); background: var(--muted); }
+.voice-action-start { border-color: var(--primary); color: var(--primary-foreground); background: var(--primary); }
+.voice-action-start:hover { color: var(--primary-foreground); background: color-mix(in oklab, var(--primary) 88%, var(--foreground)); }
+.voice-action-stop { color: var(--destructive); }
+.voice-transcribing { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font-size: 9px; font-weight: 700; }
+.voice-transcript-field { display: grid; gap: 5px; color: var(--foreground); font-size: 9px; font-weight: 800; }
+.voice-transcript-field textarea { width: 100%; min-height: 72px; resize: vertical; border: 1px solid var(--input); border-radius: 8px; padding: 8px 9px; color: var(--foreground); background: var(--background); font-size: 10px; line-height: 1.55; }
+.voice-transcript-field textarea:focus { outline: 2px solid var(--ring); outline-offset: 1px; }
+.voice-input-error { margin: 0; color: var(--destructive); font-size: 9px; line-height: 1.5; }
+.voice-apply-button { min-height: 32px; justify-self: start; border-radius: 8px; padding-inline: 11px; font-size: 9px; }
+.assistant-prompt-card > .voice-input { margin-top: 9px; }
 .palette-quick-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
 .quick-palette { min-width: 0; display: flex; align-items: center; gap: 4px; border: 1px solid #eeeaf3; border-radius: 8px; padding: 5px; background: #fff; }
 .quick-palette:hover { border-color: #c4b2e7; }

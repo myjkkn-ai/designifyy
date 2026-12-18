@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { useDesignifyUser } from "@/components/designify/AppShell";
+import { VoiceInput } from "@/components/designify/VoiceInput";
 import { getDesignAdvice } from "@/lib/designify-ai.functions";
 import { profileQueryOptions, toggleFavoriteTemplate } from "@/lib/designify-data";
 import { AI_ASSISTANT_CATEGORIES, AI_ASSISTANT_TEMPLATES, getFavoriteTemplateKeys, type DesignTemplate } from "@/lib/designify";
@@ -203,6 +204,7 @@ export function AssistantScreen({ search, onSearchChange }: AssistantScreenProps
           <div className="assistant-card-top"><span><WandSparkles size={16} /> AI DESIGN GENERATOR</span><span>{activeCategory.title.toUpperCase()}</span></div>
           <label htmlFor="design-brief" className="assistant-prompt-label">What should the design feel like?</label>
           <textarea id="design-brief" value={brief} onChange={(event) => setBrief(event.target.value)} maxLength={1000} placeholder="Optional—for example: soft floral birthday invite, warm gold colours, elegant serif lettering…" />
+          <VoiceInput label="AI design prompt" onApply={(text) => setBrief((current) => [current.trim(), text].filter(Boolean).join(" ").slice(0, 1000))} />
           <div className="assistant-prompt-footer"><span>{brief.length}/1000 · Leave blank for an instant category-based brief</span><button type="submit" className="button button-primary" disabled={adviceMutation.isPending}>{adviceMutation.isPending ? <><LoaderCircle size={16} className="spin" /> Generating…</> : <>Generate AI design <ArrowRight size={16} /></>}</button></div>
           {adviceMutation.isError && <p className="assistant-error" role="alert">{adviceMutation.error instanceof Error ? adviceMutation.error.message : "We couldn't create ideas right now. Your brief is still here—try again in a moment."}</p>}
         </form>

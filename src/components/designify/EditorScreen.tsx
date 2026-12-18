@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { DesignCanvas } from "@/components/designify/DesignCanvas";
+import { VoiceInput } from "@/components/designify/VoiceInput";
 import { COLOR_PALETTES, CREATIVE_FIELD_LABELS, DESIGN_STATUSES, DESIGN_TYPES, createInitialContent, getTemplate, getTemplates, isDesignStatus, parseDesignContent, type DesignContent, type DesignTemplate, type DesignStatus, type DesignType, type ProfileRow } from "@/lib/designify";
 import { designQueryOptions, profileQueryOptions, recordDesignActivity } from "@/lib/designify-data";
 import { buildExportFiles, deliverFile, type PreparedDesignFiles } from "@/lib/designify-export";
@@ -33,6 +34,40 @@ const FONT_OPTIONS = ["DM Sans", "Manrope", "Georgia", "Arial", "Trebuchet MS"];
 
 function safeFileName(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "designify-project";
+}
+
+function appendSpokenText(current: string, spoken: string) {
+  return current.trim() ? `${current.trim()} ${spoken}` : spoken;
+}
+
+function VoiceTextField({
+  id,
+  label,
+  value,
+  onValueChange,
+  placeholder,
+  multiline = false,
+  rows = 3,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onValueChange: (value: string) => void;
+  placeholder?: string;
+  multiline?: boolean;
+  rows?: number;
+}) {
+  return (
+    <div className="form-field voice-text-field">
+      <div className="voice-text-field-heading">
+        <label htmlFor={id}>{label}</label>
+        <VoiceInput label={label} onApply={(spoken) => onValueChange(appendSpokenText(value, spoken))} />
+      </div>
+      {multiline
+        ? <textarea id={id} rows={rows} value={value} onChange={(event) => onValueChange(event.target.value)} placeholder={placeholder} />
+        : <input id={id} value={value} onChange={(event) => onValueChange(event.target.value)} placeholder={placeholder} />}
+    </div>
+  );
 }
 
 export function EditorScreen({ type, userId, designId, initialTemplateKey }: EditorScreenProps) {
@@ -285,51 +320,55 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
           <div className="editor-control-block">
             <div className="editor-block-heading"><span>02</span><div><h2>Your details</h2><p>Good work starts with your words.</p></div></div>
             <div className="editor-form-fields">
-              <label className="form-field"><span>Project name</span><input value={title} onChange={(event) => { setTitle(event.target.value); setSavingMessage(""); }} placeholder="Untitled design" /></label>
+              <VoiceTextField id="design-title" label="Project name" value={title} onValueChange={(value) => { setTitle(value); setSavingMessage(""); }} placeholder="Untitled design" />
               <label className="form-field"><span>Project status</span><select value={status} onChange={(event) => { if (isDesignStatus(event.target.value)) setStatus(event.target.value); }}>{DESIGN_STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
               {type === "poster" && <>
-                <label className="form-field"><span>Headline</span><input value={content.headline} onChange={(event) => updateContent("headline", event.target.value)} placeholder="Your big idea" /></label>
-                <label className="form-field"><span>Short description</span><input value={content.subtitle} onChange={(event) => updateContent("subtitle", event.target.value)} placeholder="A little more about the event" /></label>
-                <label className="form-field"><span>Details</span><textarea rows={3} value={content.body} onChange={(event) => updateContent("body", event.target.value)} placeholder="Time, place, or the detail that matters most" /></label>
-                <label className="form-field"><span>Category</span><input value={content.category} onChange={(event) => updateContent("category", event.target.value)} placeholder="College event" /></label>
+                <VoiceTextField id="poster-headline" label="Headline" value={content.headline} onValueChange={(value) => updateContent("headline", value)} placeholder="Your big idea" />
+                <VoiceTextField id="poster-subtitle" label="Short description" value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} placeholder="A little more about the event" />
+                <VoiceTextField id="poster-details" label="Details" value={content.body} onValueChange={(value) => updateContent("body", value)} placeholder="Time, place, or the detail that matters most" multiline />
+                <VoiceTextField id="poster-category" label="Category" value={content.category} onValueChange={(value) => updateContent("category", value)} placeholder="College event" />
               </>}
               {type === "presentation" && <>
-                <label className="form-field"><span>Presentation title</span><input value={content.headline} onChange={(event) => updateContent("headline", event.target.value)} placeholder="Your presentation title" /></label>
-                <label className="form-field"><span>Subtitle</span><input value={content.subtitle} onChange={(event) => updateContent("subtitle", event.target.value)} placeholder="A short description of your topic" /></label>
+                <VoiceTextField id="presentation-title" label="Presentation title" value={content.headline} onValueChange={(value) => updateContent("headline", value)} placeholder="Your presentation title" />
+                <VoiceTextField id="presentation-subtitle" label="Subtitle" value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} placeholder="A short description of your topic" />
                 <div className="slide-editor-list"><div className="slide-editor-title"><span>YOUR SLIDES</span><button type="button" onClick={() => updateContent("slides", [...content.slides, { title: "New slide", body: "Add a clear point for your audience." }])}><Plus size={14} /> Add slide</button></div>
-                  {content.slides.map((slide, index) => <div className="slide-editor-card" key={`${index}-${slide.title}`}><div className="slide-editor-card-top"><span>SLIDE {String(index + 1).padStart(2, "0")}</span>{content.slides.length > 1 && <button type="button" aria-label={`Remove slide ${index + 1}`} onClick={() => updateContent("slides", content.slides.filter((_item, slideIndex) => slideIndex !== index))}><X size={14} /></button>}</div><input aria-label={`Slide ${index + 1} title`} value={slide.title} onChange={(event) => updateSlide(index, "title", event.target.value)} /><textarea aria-label={`Slide ${index + 1} body`} rows={2} value={slide.body} onChange={(event) => updateSlide(index, "body", event.target.value)} /></div>)}
+                  {content.slides.map((slide, index) => <div className="slide-editor-card" key={`${index}-${slide.title}`}>
+                    <div className="slide-editor-card-top"><span>SLIDE {String(index + 1).padStart(2, "0")}</span>{content.slides.length > 1 && <button type="button" aria-label={`Remove slide ${index + 1}`} onClick={() => updateContent("slides", content.slides.filter((_item, slideIndex) => slideIndex !== index))}><X size={14} /></button>}</div>
+                    <VoiceTextField id={`slide-${index + 1}-title`} label={`Slide ${index + 1} title`} value={slide.title} onValueChange={(value) => updateSlide(index, "title", value)} />
+                    <VoiceTextField id={`slide-${index + 1}-body`} label={`Slide ${index + 1} details`} value={slide.body} onValueChange={(value) => updateSlide(index, "body", value)} multiline rows={2} />
+                  </div>)}
                 </div>
               </>}
               {type === "resume" && <>
-                <label className="form-field"><span>Your name</span><input value={content.name} onChange={(event) => updateContent("name", event.target.value)} placeholder="Your name" /></label>
-                <label className="form-field"><span>Role or headline</span><input value={content.role} onChange={(event) => updateContent("role", event.target.value)} placeholder="Student · Aspiring professional" /></label>
-                <label className="form-field"><span>Profile</span><textarea rows={3} value={content.body} onChange={(event) => updateContent("body", event.target.value)} placeholder="A short introduction about your goals" /></label>
-                <label className="form-field"><span>Education</span><textarea rows={2} value={content.education} onChange={(event) => updateContent("education", event.target.value)} placeholder="Degree, college, graduation year" /></label>
-                <label className="form-field"><span>Experience & projects</span><textarea rows={3} value={content.experience} onChange={(event) => updateContent("experience", event.target.value)} placeholder="Projects, internships, or campus activities" /></label>
-                <label className="form-field"><span>Skills</span><textarea rows={2} value={content.skills} onChange={(event) => updateContent("skills", event.target.value)} placeholder="Research, communication, collaboration" /></label>
+                <VoiceTextField id="resume-name" label="Your name" value={content.name} onValueChange={(value) => updateContent("name", value)} placeholder="Your name" />
+                <VoiceTextField id="resume-role" label="Role or headline" value={content.role} onValueChange={(value) => updateContent("role", value)} placeholder="Student · Aspiring professional" />
+                <VoiceTextField id="resume-profile" label="Profile" value={content.body} onValueChange={(value) => updateContent("body", value)} placeholder="A short introduction about your goals" multiline />
+                <VoiceTextField id="resume-education" label="Education" value={content.education} onValueChange={(value) => updateContent("education", value)} placeholder="Degree, college, graduation year" multiline rows={2} />
+                <VoiceTextField id="resume-experience" label="Experience & projects" value={content.experience} onValueChange={(value) => updateContent("experience", value)} placeholder="Projects, internships, or campus activities" multiline />
+                <VoiceTextField id="resume-skills" label="Skills" value={content.skills} onValueChange={(value) => updateContent("skills", value)} placeholder="Research, communication, collaboration" multiline rows={2} />
               </>}
               {type === "cover" && <>
-                <label className="form-field"><span>Subject or project title</span><input value={content.subject} onChange={(event) => updateContent("subject", event.target.value)} placeholder="Assignment title" /></label>
-                <label className="form-field"><span>Department</span><input value={content.department} onChange={(event) => updateContent("department", event.target.value)} placeholder="Department of study" /></label>
-                <label className="form-field"><span>Student name</span><input value={content.studentName} onChange={(event) => updateContent("studentName", event.target.value)} placeholder="Your name" /></label>
-                <label className="form-field"><span>Register number</span><input value={content.registerNumber} onChange={(event) => updateContent("registerNumber", event.target.value)} placeholder="Register number" /></label>
-                <label className="form-field"><span>College name</span><input value={content.collegeName} onChange={(event) => updateContent("collegeName", event.target.value)} placeholder="College name" /></label>
+                <VoiceTextField id="cover-subject" label="Subject or project title" value={content.subject} onValueChange={(value) => updateContent("subject", value)} placeholder="Assignment title" />
+                <VoiceTextField id="cover-department" label="Department" value={content.department} onValueChange={(value) => updateContent("department", value)} placeholder="Department of study" />
+                <VoiceTextField id="cover-student" label="Student name" value={content.studentName} onValueChange={(value) => updateContent("studentName", value)} placeholder="Your name" />
+                <VoiceTextField id="cover-register" label="Register number" value={content.registerNumber} onValueChange={(value) => updateContent("registerNumber", value)} placeholder="Register number" />
+                <VoiceTextField id="cover-college" label="College name" value={content.collegeName} onValueChange={(value) => updateContent("collegeName", value)} placeholder="College name" />
                 <label className="form-field"><span>Submission date</span><input type="date" value={content.submissionDate} onChange={(event) => updateContent("submissionDate", event.target.value)} /></label>
-                <label className="form-field"><span>Project type</span><input value={content.subtitle} onChange={(event) => updateContent("subtitle", event.target.value)} placeholder="Assignment / Project" /></label>
+                <VoiceTextField id="cover-type" label="Project type" value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} placeholder="Assignment / Project" />
               </>}
               {creativeFields && <>
-                <label className="form-field"><span>{creativeFields.headline}</span><input value={content.headline} onChange={(event) => updateContent("headline", event.target.value)} /></label>
-                <label className="form-field"><span>{creativeFields.subtitle}</span><input value={content.subtitle} onChange={(event) => updateContent("subtitle", event.target.value)} /></label>
-                <label className="form-field"><span>{creativeFields.body}</span><textarea rows={3} value={content.body} onChange={(event) => updateContent("body", event.target.value)} /></label>
-                <label className="form-field"><span>Collection label</span><input value={content.category} onChange={(event) => updateContent("category", event.target.value)} /></label>
-                {(type === "certificate" || type === "project-report") && <label className="form-field"><span>Student name</span><input value={content.studentName} onChange={(event) => updateContent("studentName", event.target.value)} /></label>}
-                {(type === "certificate" || type === "project-report" || type === "id-card") && <label className="form-field"><span>College or organization</span><input value={content.collegeName} onChange={(event) => updateContent("collegeName", event.target.value)} /></label>}
-                {(type === "certificate" || type === "project-report") && <label className="form-field"><span>Department</span><input value={content.department} onChange={(event) => updateContent("department", event.target.value)} /></label>}
+                <VoiceTextField id="creative-headline" label={creativeFields.headline} value={content.headline} onValueChange={(value) => updateContent("headline", value)} />
+                <VoiceTextField id="creative-subtitle" label={creativeFields.subtitle} value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} />
+                <VoiceTextField id="creative-body" label={creativeFields.body} value={content.body} onValueChange={(value) => updateContent("body", value)} multiline />
+                <VoiceTextField id="creative-category" label="Collection label" value={content.category} onValueChange={(value) => updateContent("category", value)} />
+                {(type === "certificate" || type === "project-report") && <VoiceTextField id="creative-student" label="Student name" value={content.studentName} onValueChange={(value) => updateContent("studentName", value)} />}
+                {(type === "certificate" || type === "project-report" || type === "id-card") && <VoiceTextField id="creative-college" label="College or organization" value={content.collegeName} onValueChange={(value) => updateContent("collegeName", value)} />}
+                {(type === "certificate" || type === "project-report") && <VoiceTextField id="creative-department" label="Department" value={content.department} onValueChange={(value) => updateContent("department", value)} />}
                 {(type === "certificate" || type === "project-report") && <label className="form-field"><span>Date</span><input type="date" value={content.submissionDate} onChange={(event) => updateContent("submissionDate", event.target.value)} /></label>}
-                {(type === "id-card" || type === "business-card") && <label className="form-field"><span>Name</span><input value={content.name} onChange={(event) => updateContent("name", event.target.value)} /></label>}
-                {(type === "id-card" || type === "business-card") && <label className="form-field"><span>Role or title</span><input value={content.role} onChange={(event) => updateContent("role", event.target.value)} /></label>}
-                {(type === "id-card" || type === "project-report") && <label className="form-field"><span>Register number</span><input value={content.registerNumber} onChange={(event) => updateContent("registerNumber", event.target.value)} /></label>}
-                {type === "project-report" && <label className="form-field"><span>Subject or project title</span><input value={content.subject} onChange={(event) => updateContent("subject", event.target.value)} /></label>}
+                {(type === "id-card" || type === "business-card") && <VoiceTextField id="creative-name" label="Name" value={content.name} onValueChange={(value) => updateContent("name", value)} />}
+                {(type === "id-card" || type === "business-card") && <VoiceTextField id="creative-role" label="Role or title" value={content.role} onValueChange={(value) => updateContent("role", value)} />}
+                {(type === "id-card" || type === "project-report") && <VoiceTextField id="creative-register" label="Register number" value={content.registerNumber} onValueChange={(value) => updateContent("registerNumber", value)} />}
+                {type === "project-report" && <VoiceTextField id="creative-subject" label="Subject or project title" value={content.subject} onValueChange={(value) => updateContent("subject", value)} />}
               </>}
             </div>
           </div>
