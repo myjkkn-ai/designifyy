@@ -171,6 +171,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
       category: template.category,
       backgroundColor: template.background,
       accentColor: template.accent,
+      fontFamily: template.fontFamily ?? current.fontFamily,
     }));
     setSavingMessage("");
   }

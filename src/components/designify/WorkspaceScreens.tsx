@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -19,7 +18,6 @@ import {
   Presentation,
   Sparkles,
   Trash2,
-  WandSparkles,
 } from "lucide-react";
 
 import { useDesignifyUser } from "@/components/designify/AppShell";
@@ -39,7 +37,6 @@ import {
   type DesignType,
 } from "@/lib/designify";
 import { designActivityQueryOptions, designStatsQueryOptions, designsQueryOptions, profileQueryOptions, recordDesignActivity } from "@/lib/designify-data";
-import { getDesignAdvice } from "@/lib/designify-ai.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 const serviceIcons = {
@@ -377,45 +374,7 @@ export function ProfileScreen() {
   );
 }
 
-export function AssistantScreen() {
-  const generateAdvice = useServerFn(getDesignAdvice);
-  const [brief, setBrief] = useState("");
-  const [selectedType, setSelectedType] = useState<DesignType>("poster");
-  const adviceMutation = useMutation({ mutationFn: (input: { brief: string; category: DesignType }) => generateAdvice({ data: input }) });
-  const advice = adviceMutation.data;
-
-  const suggestions = useMemo(() => advice?.guidance ?? [], [advice]);
-
-  return (
-    <div className="workspace-page assistant-page">
-      <div className="page-kicker"><Sparkles size={15} /> A CREATIVE SPARK</div>
-      <div className="assistant-heading"><div><h1>Meet your AI<br /><span>design assistant.</span></h1><p>Tell it what you’re working on. Get a creative direction, a palette, and a few practical next steps.</p></div><div className="assistant-orbit" aria-hidden="true"><span>✳</span><i /><b /></div></div>
-      <div className="assistant-layout">
-        <form className="assistant-prompt-card" onSubmit={(event) => { event.preventDefault(); adviceMutation.mutate({ brief: brief.trim(), category: selectedType }); }}>
-          <div className="assistant-card-top"><span><WandSparkles size={16} /> DESIGN BRIEF</span><span>01 / 01</span></div>
-          <label className="assistant-category-field"><span>Choose a design category</span><select aria-label="Design category" value={selectedType} onChange={(event) => { const nextType = DESIGN_TYPES.find((entry) => entry.type === event.target.value)?.type; if (nextType) setSelectedType(nextType); }}>{DESIGN_TYPES.map((entry) => <option key={entry.type} value={entry.type}>{entry.title}</option>)}</select></label>
-          <label htmlFor="design-brief" className="assistant-prompt-label">What are you dreaming up?</label>
-          <textarea id="design-brief" value={brief} onChange={(event) => setBrief(event.target.value)} minLength={8} maxLength={1000} placeholder="I’m making a poster for our college sustainability week. I want it to feel hopeful, bold, and easy to read from across campus…" required />
-          <div className="assistant-prompt-footer"><span>{brief.length}/1000 · Be as specific as you like</span><button type="submit" className="button button-primary" disabled={adviceMutation.isPending || brief.trim().length < 8}>{adviceMutation.isPending ? <><LoaderCircle size={16} className="spin" /> Thinking…</> : <>Get ideas <ArrowRight size={16} /></>}</button></div>
-          {adviceMutation.isError && <p className="assistant-error" role="alert">{adviceMutation.error instanceof Error ? adviceMutation.error.message : "We couldn't create ideas right now. Your brief is still here—try again in a moment."}</p>}
-        </form>
-        <aside className="assistant-hint-card"><span className="assistant-hint-icon"><Sparkles size={18} /></span><span className="section-overline">A GOOD BRIEF INCLUDES</span><h2>A little detail<br />makes a big difference.</h2><ul><li><span>01</span> What you’re creating</li><li><span>02</span> Who it’s for</li><li><span>03</span> The feeling you want</li></ul><p>Powered by Designify AI. Suggestions are a starting point—make them your own.</p></aside>
-      </div>
-      {advice && (
-        <section className="advice-results" aria-live="polite">
-          <div className="advice-results-header"><div><span className="section-overline">YOUR CREATIVE DIRECTION</span><h2>{advice.concept}</h2></div><button type="button" className="text-link" onClick={() => { adviceMutation.reset(); setBrief(""); }}>New brief <ArrowRight size={15} /></button></div>
-          <div className="advice-result-grid">
-            <article className="advice-result-card advice-copy-card"><span className="advice-card-label"><Sparkles size={15} /> TITLE & CAPTION</span><div><small>Suggested title</small><h3>{advice.title}</h3></div><div><small>Caption</small><p>{advice.caption}</p></div></article>
-            <article className="advice-result-card advice-palette-card"><span className="advice-card-label"><Palette size={15} /> COLOUR PALETTE</span><div className="palette-swatches">{advice.palette.map((swatch, index) => <div key={`${swatch.hex}-${index}`} className="palette-swatch" style={{ backgroundColor: swatch.hex }} title={`${swatch.label} ${swatch.hex}`}><span>{swatch.label} {swatch.hex}</span></div>)}</div><p>Use one shade as your anchor and let the rest bring contrast.</p></article>
-            <article className="advice-result-card"><span className="advice-card-label"><FileImage size={15} /> TEMPLATE DIRECTION</span><h3>{advice.template}</h3><p>{advice.layout}</p><div className="advice-font-note"><small>FONT</small><strong>{advice.font}</strong></div></article>
-            <article className="advice-result-card advice-guidance-card"><span className="advice-card-label"><Check size={15} /> TRY THESE NEXT</span>{suggestions.map((tip, index) => <p key={`${tip}-${index}`}><span>{String(index + 1).padStart(2, "0")}</span>{tip}</p>)}</article>
-          </div>
-          <div className="assistant-result-cta"><span>Ready to turn a suggestion into something real?</span><Link to="/editor/$type" params={{ type: selectedType }} className="button button-secondary">Open the {DESIGN_TYPES.find((entry) => entry.type === selectedType)?.shortTitle ?? "design"} canvas <ArrowUpRight size={15} /></Link></div>
-        </section>
-      )}
-    </div>
-  );
-}
+export { AssistantScreen } from "./AssistantScreen";
 
 export function DesignPreview({ type, templateKey, content, imageUrl }: { type: DesignType; templateKey: string; content: DesignContent; imageUrl?: string | null }) {
   return <DesignCanvas type={type} template={getTemplate(templateKey)} content={content} imageUrl={imageUrl ?? null} />;

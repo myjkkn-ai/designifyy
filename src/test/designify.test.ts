@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DESIGN_STATUSES, DESIGN_TYPES, TEMPLATES, createInitialContent, getFavoriteTemplateKeys, getTemplate, isDesignStatus, parseDesignContent, withFavoriteTemplateKeys } from "@/lib/designify";
+import { AI_ASSISTANT_CATEGORIES, AI_ASSISTANT_TEMPLATES, DESIGN_STATUSES, DESIGN_TYPES, TEMPLATES, createInitialContent, getFavoriteTemplateKeys, getTemplate, isDesignStatus, parseDesignContent, withFavoriteTemplateKeys } from "@/lib/designify";
 import { designAdviceSchema } from "@/lib/designify-ai";
 import type { ProfileRow } from "@/lib/designify";
 
@@ -65,6 +65,20 @@ describe("Designify starter content", () => {
     }
     expect(TEMPLATES.some((template) => template.isPremium === true)).toBe(true);
     expect(TEMPLATES.some((template) => template.isPremium !== true)).toBe(true);
+  });
+
+  it("provides at least ten visual, editable defaults in every AI assistant category", () => {
+    expect(AI_ASSISTANT_CATEGORIES).toHaveLength(7);
+    for (const category of AI_ASSISTANT_CATEGORIES) {
+      const designs = AI_ASSISTANT_TEMPLATES.filter((template) => template.assistantCategory === category.id);
+      expect(designs, `${category.title} has ten ready-made designs`).toHaveLength(10);
+      expect(designs.every((template) => TEMPLATES.some((item) => item.key === template.key))).toBe(true);
+      expect(new Set(designs.map((template) => template.key)).size).toBe(10);
+      expect(designs.every((template) => template.fontFamily && template.layoutStyle && template.aspectRatio)).toBe(true);
+    }
+    const alternateFontTemplate = AI_ASSISTANT_TEMPLATES.find((template) => template.key === "assistant-marriage-4");
+    expect(alternateFontTemplate).toBeDefined();
+    expect(createInitialContent(alternateFontTemplate!.type, alternateFontTemplate!, null).fontFamily).toBe("Arial");
   });
 
   it("stores template favorites without replacing other profile preferences", () => {

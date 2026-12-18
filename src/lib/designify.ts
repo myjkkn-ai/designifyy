@@ -17,6 +17,17 @@ export type DesignType =
   | "business-card"
   | "celebration-poster"
   | "photo-frame";
+
+export type AssistantCategoryId =
+  | "birthday"
+  | "resume"
+  | "ppt"
+  | "college-events"
+  | "marriage"
+  | "assignment-cover"
+  | "social-media";
+
+export type TemplateLayoutStyle = "editorial" | "split" | "framed" | "centered" | "bold";
 export type ProfileRow = Tables<"profiles">;
 export type DesignRow = Tables<"designs">;
 export type DesignActivityRow = Tables<"design_activity">;
@@ -39,6 +50,9 @@ export type DesignTemplate = {
   icon: string;
   aspectRatio?: string;
   isPremium?: boolean;
+  assistantCategory?: AssistantCategoryId;
+  fontFamily?: string;
+  layoutStyle?: TemplateLayoutStyle;
 };
 
 export type DesignContent = {
@@ -372,6 +386,128 @@ export const COLOR_PALETTES = [
   { name: "Golden hour", background: "#fff5db", accent: "#f59e0b", ink: "#422006" },
 ];
 
+export const AI_ASSISTANT_CATEGORIES: Array<{
+  id: AssistantCategoryId;
+  title: string;
+  description: string;
+  icon: string;
+  designTypes: DesignType[];
+  aspectRatios: string[];
+  names: string[];
+  moods: string[];
+}> = [
+  {
+    id: "birthday",
+    title: "Birthday Designs",
+    description: "Invitations, posters, photo frames, and joyful party themes.",
+    icon: "party-popper",
+    designTypes: ["invitation-card", "celebration-poster", "photo-frame"],
+    aspectRatios: ["5 / 7", "4 / 5", "4 / 5"],
+    names: ["Birthday invitation", "Birthday poster", "Party photo collage", "Cute cake party", "Aesthetic candles", "Floral birthday", "Luxury celebration", "Colour-pop party", "Balloon bash", "Sweet greeting card"],
+    moods: ["Cute", "Colourful", "Photo collage", "Playful", "Aesthetic", "Floral", "Luxury", "Vibrant", "Balloon-filled", "Warm"],
+  },
+  {
+    id: "resume",
+    title: "Resume Builder",
+    description: "Professional, fresher, and student layouts in polished styles.",
+    icon: "file-user",
+    designTypes: ["resume"],
+    aspectRatios: ["210 / 297"],
+    names: ["Professional profile", "First opportunity", "Student portfolio", "Modern minimal", "Corporate clarity", "Creative graduate", "Internship ready", "Project-led resume", "Fresh start", "Career classic"],
+    moods: ["Professional", "Fresher", "Student", "Minimal", "Corporate", "Creative", "Modern", "Editorial", "Clean", "Classic"],
+  },
+  {
+    id: "ppt",
+    title: "PPT Designs",
+    description: "Ready-made seminar, project, business, education, and tech decks.",
+    icon: "presentation",
+    designTypes: ["presentation"],
+    aspectRatios: ["16 / 9"],
+    names: ["College seminar", "Project showcase", "Business brief", "Learning in focus", "Future systems", "Modern minimal deck", "Creative research", "Technology keynote", "Startup story", "Final-year review"],
+    moods: ["Seminar", "Project", "Business", "Education", "Technology", "Minimal", "Creative", "Professional", "Modern", "Editorial"],
+  },
+  {
+    id: "college-events",
+    title: "College Event Designs",
+    description: "Campus posters and banners for festivals, seminars, and workshops.",
+    icon: "sparkles",
+    designTypes: ["event-banner", "poster"],
+    aspectRatios: ["3 / 1", "4 / 5"],
+    names: ["Pongal celebration banner", "Symposium spotlight", "Cultural night poster", "Farewell memories", "Workshop sessions", "Campus seminar", "Inauguration day", "Freshers welcome", "Department fest", "College expo"],
+    moods: ["Traditional", "Academic", "Cultural", "Celebratory", "Workshop", "Professional", "Modern", "Welcoming", "Vibrant", "Creative"],
+  },
+  {
+    id: "marriage",
+    title: "Marriage Invitations",
+    description: "Traditional, floral, royal, and elegant wedding invitations.",
+    icon: "heart",
+    designTypes: ["invitation-card"],
+    aspectRatios: ["5 / 7"],
+    names: ["Traditional wedding", "Floral vows", "Royal celebration", "Simple & elegant", "Garden ceremony", "Golden heritage", "Modern union", "Blush invitation", "Classic ceremony", "Evening reception"],
+    moods: ["Traditional", "Floral", "Royal", "Elegant", "Romantic", "Heritage", "Modern", "Soft", "Classic", "Celebratory"],
+  },
+  {
+    id: "assignment-cover",
+    title: "Assignment Cover Pages",
+    description: "Professional academic covers for assignments, projects, and reports.",
+    icon: "book-open-check",
+    designTypes: ["cover", "project-report"],
+    aspectRatios: ["210 / 297", "210 / 297"],
+    names: ["Academic essentials", "Project title page", "Research framework", "Creative coursework", "Modern report cover", "Science project", "Business report", "Minimal submission", "Department showcase", "Field notes"],
+    moods: ["Academic", "Project", "Research", "Creative", "Professional", "Science", "Business", "Minimal", "Modern", "Editorial"],
+  },
+  {
+    id: "social-media",
+    title: "Social Media Designs",
+    description: "Instagram posts and stories for festivals, promotions, and daily ideas.",
+    icon: "instagram",
+    designTypes: ["instagram"],
+    aspectRatios: ["1 / 1", "9 / 16"],
+    names: ["Instagram inspiration post", "Story announcement", "Festival wishes", "Student creator post", "Campus promotion", "Daily motivation", "Event countdown", "Portfolio spotlight", "Colourful celebration", "Minimal quote story"],
+    moods: ["Editorial", "Vertical", "Festival", "Creative", "Promotional", "Minimal", "Energetic", "Portfolio", "Colourful", "Modern"],
+  },
+];
+
+const ASSISTANT_PALETTES = [
+  { background: "#FFF0F4", accent: "#E85D87", ink: "#402137" },
+  { background: "#FFF5DB", accent: "#D8972E", ink: "#422D14" },
+  { background: "#F4EDFF", accent: "#8157D7", ink: "#30244F" },
+  { background: "#EAF7F2", accent: "#29977A", ink: "#1B3D34" },
+  { background: "#EAF3FF", accent: "#3978D3", ink: "#203858" },
+  { background: "#FFF0E7", accent: "#E77E59", ink: "#4A2E22" },
+  { background: "#172B47", accent: "#70B9E8", ink: "#FFFFFF" },
+  { background: "#3A1C53", accent: "#F3A66F", ink: "#FFFFFF" },
+  { background: "#FCF8F0", accent: "#AA8147", ink: "#3B3024" },
+  { background: "#F0F3F5", accent: "#435B67", ink: "#26343B" },
+];
+const ASSISTANT_FONTS = ["DM Sans", "Manrope", "Georgia", "Arial", "Trebuchet MS"];
+const ASSISTANT_LAYOUTS: TemplateLayoutStyle[] = ["editorial", "split", "framed", "centered", "bold"];
+
+export const AI_ASSISTANT_TEMPLATES: DesignTemplate[] = AI_ASSISTANT_CATEGORIES.flatMap((category) =>
+  category.names.map((name, index) => {
+    const palette = ASSISTANT_PALETTES[index % ASSISTANT_PALETTES.length]!;
+    const type = category.designTypes[index % category.designTypes.length]!;
+    return {
+      key: `assistant-${category.id}-${index + 1}`,
+      type,
+      name,
+      category: `${category.title} · ${category.moods[index]!}`,
+      description: `${category.moods[index]} design with a coordinated palette and editable text, images, and details.`,
+      background: palette.background,
+      accent: palette.accent,
+      ink: palette.ink,
+      icon: category.icon,
+      aspectRatio: category.aspectRatios[index % category.aspectRatios.length]!,
+      isPremium: index === 8 || index === 9,
+      assistantCategory: category.id,
+      fontFamily: ASSISTANT_FONTS[index % ASSISTANT_FONTS.length]!,
+      layoutStyle: ASSISTANT_LAYOUTS[index % ASSISTANT_LAYOUTS.length]!,
+    };
+  }),
+);
+
+TEMPLATES.push(...AI_ASSISTANT_TEMPLATES);
+
 export function getTemplate(key: string): DesignTemplate {
   return TEMPLATES.find((template) => template.key === key) ?? TEMPLATES[0]!;
 }
@@ -421,7 +557,7 @@ export function createInitialContent(
     category: template.category,
     backgroundColor: template.background,
     accentColor: template.accent,
-    fontFamily: "DM Sans",
+    fontFamily: template.fontFamily ?? "DM Sans",
     name: studentName,
     role: "Student · Aspiring professional",
     education: "Degree or programme · College name · 2022–2026",

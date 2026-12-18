@@ -35,7 +35,7 @@ export function DesignCanvas({
     };
 
     return (
-      <div className={`design-canvas poster-canvas ${className}`} style={posterStyle}>
+      <div className={`design-canvas poster-canvas design-layout-${template.layoutStyle ?? "editorial"} ${className}`} style={posterStyle}>
         {imageUrl && <img className="poster-background-image" src={imageUrl} alt="" aria-hidden="true" width={960} height={1200} crossOrigin="anonymous" />}
         <div className="canvas-orbit canvas-orbit-one" />
         <div className="canvas-orbit canvas-orbit-two" />
@@ -80,7 +80,7 @@ export function DesignCanvas({
         : content.headline;
 
     return (
-      <div className={`design-canvas creative-canvas creative-canvas-${type} ${className}`} style={creativeStyle}>
+      <div className={`design-canvas creative-canvas creative-canvas-${type} design-layout-${template.layoutStyle ?? "editorial"} ${className}`} style={creativeStyle}>
         <div className="creative-canvas-border" style={{ borderColor: content.accentColor }} />
         <div className="creative-canvas-topline">
           <span className="creative-canvas-tag" style={{ backgroundColor: content.accentColor, color: template.ink }}>{content.category || template.category}</span>
@@ -107,7 +107,7 @@ export function DesignCanvas({
   if (type === "presentation") {
     const slide = content.slides[0];
     return (
-      <div className={`design-canvas slide-canvas${imageUrl ? " slide-canvas-with-photo" : ""} ${className}`} style={tone}>
+      <div className={`design-canvas slide-canvas design-layout-${template.layoutStyle ?? "editorial"}${imageUrl ? " slide-canvas-with-photo" : ""} ${className}`} style={tone}>
         <div className="slide-accent" style={{ backgroundColor: content.accentColor }} />
         {imageUrl && <img className="slide-canvas-photo" src={imageUrl} alt="Uploaded presentation artwork" width={480} height={360} crossOrigin="anonymous" />}
         <div className="slide-canvas-head">
@@ -141,7 +141,7 @@ export function DesignCanvas({
 
   if (type === "resume") {
     return (
-      <div className={`design-canvas resume-canvas ${className}`} style={tone}>
+      <div className={`design-canvas resume-canvas design-layout-${template.layoutStyle ?? "editorial"} ${className}`} style={tone}>
         <div className="resume-canvas-header">
           {imageUrl ? <img className="resume-initial resume-photo" src={imageUrl} alt="Uploaded resume photo" width={43} height={43} crossOrigin="anonymous" /> : <div className="resume-initial" style={{ backgroundColor: content.accentColor }}>
             {(content.name || "Y").slice(0, 1).toUpperCase()}
@@ -176,7 +176,7 @@ export function DesignCanvas({
   }
 
   return (
-    <div className={`design-canvas cover-canvas ${className}`} style={tone}>
+    <div className={`design-canvas cover-canvas design-layout-${template.layoutStyle ?? "editorial"} ${className}`} style={tone}>
       <div className="cover-canvas-border" style={{ borderColor: content.accentColor }} />
       {imageUrl ? <img className="cover-canvas-mark cover-canvas-photo-mark" src={imageUrl} alt="Uploaded cover-page artwork" width={46} height={46} crossOrigin="anonymous" /> : <div className="cover-canvas-mark" style={{ backgroundColor: content.accentColor }}>
         D
