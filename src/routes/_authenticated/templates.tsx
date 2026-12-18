@@ -8,6 +8,7 @@ const templateLibrarySearch = z.object({
   type: z.string().default("all").catch("all"),
   collection: z.string().default("all").catch("all"),
   saved: z.string().default("all").catch("all"),
+  tier: z.string().default("all").catch("all"),
 });
 
 export const Route = createFileRoute("/_authenticated/templates")({

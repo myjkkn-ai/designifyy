@@ -179,7 +179,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
     if (!file) return;
     setUploadMessage("");
     if (!file.type.startsWith("image/")) {
-      setUploadMessage("Choose an image file to add it to your poster.");
+      setUploadMessage("Choose an image file to add to this design.");
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
@@ -246,8 +246,9 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
                 : type === "certificate" ? "LANDSCAPE CERTIFICATE"
                   : type === "id-card" ? "STUDENT ID CARD"
                     : type === "project-report" ? "A4 PROJECT REPORT"
-                      : type === "business-card" ? "BUSINESS CARD"
-                        : type === "celebration-poster" ? "CELEBRATION POSTER" : "A4 PORTRAIT";
+        : type === "business-card" ? "BUSINESS CARD"
+                        : type === "celebration-poster" ? "CELEBRATION POSTER"
+                          : type === "photo-frame" ? "PHOTO FRAME" : "A4 PORTRAIT";
 
   if (designId && designQuery.isLoading) return <div className="route-pending">Opening your saved design…</div>;
   if (designId && !currentDesign) return <div className="editor-not-found"><span className="section-overline">CANVAS NOT FOUND</span><h1>This design isn’t here.</h1><p>It may have been deleted or moved out of your archive.</p><Link to="/my-designs" className="button button-primary">Back to My designs <ArrowRight size={16} /></Link></div>;
@@ -337,11 +338,11 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
             <div className="color-control-row"><label><span>Background</span><input type="color" value={content.backgroundColor} onChange={(event) => updateContent("backgroundColor", event.target.value)} /></label><label><span>Accent</span><input type="color" value={content.accentColor} onChange={(event) => updateContent("accentColor", event.target.value)} /></label><label className="font-select-field"><span>Font style</span><select value={content.fontFamily} onChange={(event) => updateContent("fontFamily", event.target.value)}>{FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}</select></label></div>
           </div>
 
-          {type === "poster" && <div className="editor-control-block upload-block"><div className="editor-block-heading"><span>04</span><div><h2>Add your own image</h2><p>Private to your account · up to 10 MB</p></div></div>
-            <input ref={imageInputRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Choose an image for your poster" onChange={(event) => void uploadImage(event.target.files?.[0])} />
-            {imageUrl ? <div className="uploaded-image-row"><img src={imageUrl} alt="Uploaded poster artwork" width={68} height={68} /><span>{uploadMessage || "Image added"}</span><button type="button" aria-label="Remove uploaded image" onClick={() => void removeImage()}><Trash2 size={15} /></button></div> : <button type="button" className="upload-dropzone" disabled={uploading} onClick={() => imageInputRef.current?.click()}>{uploading ? <LoaderCircle size={20} className="spin" /> : <ImagePlus size={20} />}<span><strong>{uploading ? "Adding your image…" : "Choose an image"}</strong><small>PNG, JPG, WebP, or GIF</small></span><Upload size={16} /></button>}
+          <div className="editor-control-block upload-block"><div className="editor-block-heading"><span>04</span><div><h2>Add your own image</h2><p>Private to your account · up to 10 MB</p></div></div>
+            <input ref={imageInputRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Choose an image for your design" onChange={(event) => void uploadImage(event.target.files?.[0])} />
+            {imageUrl ? <div className="uploaded-image-row"><img src={imageUrl} alt="Uploaded design thumbnail" width={68} height={68} /><span>{uploadMessage || "Image added"}</span><button type="button" aria-label="Remove uploaded image" onClick={() => void removeImage()}><Trash2 size={15} /></button></div> : <button type="button" className="upload-dropzone" disabled={uploading} onClick={() => imageInputRef.current?.click()}>{uploading ? <LoaderCircle size={20} className="spin" /> : <ImagePlus size={20} />}<span><strong>{uploading ? "Adding your image…" : "Choose an image"}</strong><small>PNG, JPG, WebP, or GIF</small></span><Upload size={16} /></button>}
             {uploadMessage && !imageUrl && <p className="upload-message" role="status">{uploadMessage}</p>}
-          </div>}
+          </div>
         </section>
 
         <section className="editor-preview-column" aria-label="Live preview and downloads">

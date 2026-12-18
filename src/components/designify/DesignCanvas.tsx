@@ -62,7 +62,7 @@ export function DesignCanvas({
     );
   }
 
-  if (type === "logo" || type === "youtube-thumbnail" || type === "instagram" || type === "event-banner" || type === "invitation-card" || type === "certificate" || type === "id-card" || type === "project-report" || type === "business-card" || type === "celebration-poster") {
+  if (type === "logo" || type === "youtube-thumbnail" || type === "instagram" || type === "event-banner" || type === "invitation-card" || type === "certificate" || type === "id-card" || type === "project-report" || type === "business-card" || type === "celebration-poster" || type === "photo-frame") {
     const creativeStyle: CSSProperties = {
       ...tone,
       ...(template.aspectRatio ? { aspectRatio: template.aspectRatio } : {}),
@@ -87,6 +87,7 @@ export function DesignCanvas({
           <span>DESIGNIFY · 01</span>
         </div>
         <div className="creative-canvas-main">
+          {imageUrl && <img className="creative-canvas-photo" src={imageUrl} alt="Uploaded design artwork" width={960} height={720} crossOrigin="anonymous" />}
           <div className={`creative-canvas-mark creative-canvas-mark-${type}`} style={{ backgroundColor: content.accentColor, borderColor: content.accentColor }}>{mark}</div>
           <div className="creative-canvas-copy">
             <p className="creative-canvas-eyebrow" style={highlight}>{content.subtitle || template.category}</p>
@@ -106,8 +107,9 @@ export function DesignCanvas({
   if (type === "presentation") {
     const slide = content.slides[0];
     return (
-      <div className={`design-canvas slide-canvas ${className}`} style={tone}>
+      <div className={`design-canvas slide-canvas${imageUrl ? " slide-canvas-with-photo" : ""} ${className}`} style={tone}>
         <div className="slide-accent" style={{ backgroundColor: content.accentColor }} />
+        {imageUrl && <img className="slide-canvas-photo" src={imageUrl} alt="Uploaded presentation artwork" width={480} height={360} crossOrigin="anonymous" />}
         <div className="slide-canvas-head">
           <span className="slide-brand-dot" style={{ backgroundColor: content.accentColor }} />
           <span>DESIGNIFY · PRESENTATION</span>
@@ -141,9 +143,9 @@ export function DesignCanvas({
     return (
       <div className={`design-canvas resume-canvas ${className}`} style={tone}>
         <div className="resume-canvas-header">
-          <div className="resume-initial" style={{ backgroundColor: content.accentColor }}>
+          {imageUrl ? <img className="resume-initial resume-photo" src={imageUrl} alt="Uploaded resume photo" width={43} height={43} crossOrigin="anonymous" /> : <div className="resume-initial" style={{ backgroundColor: content.accentColor }}>
             {(content.name || "Y").slice(0, 1).toUpperCase()}
-          </div>
+          </div>}
           <div>
             <h2>{content.name || "Your name"}</h2>
             <p>{content.role || "Student · Aspiring professional"}</p>
@@ -176,9 +178,9 @@ export function DesignCanvas({
   return (
     <div className={`design-canvas cover-canvas ${className}`} style={tone}>
       <div className="cover-canvas-border" style={{ borderColor: content.accentColor }} />
-      <div className="cover-canvas-mark" style={{ backgroundColor: content.accentColor }}>
+      {imageUrl ? <img className="cover-canvas-mark cover-canvas-photo-mark" src={imageUrl} alt="Uploaded cover-page artwork" width={46} height={46} crossOrigin="anonymous" /> : <div className="cover-canvas-mark" style={{ backgroundColor: content.accentColor }}>
         D
-      </div>
+      </div>}
       <div className="cover-canvas-center">
         <span className="canvas-eyebrow" style={highlight}>
           {content.department || "DEPARTMENT OF STUDY"}

@@ -15,7 +15,8 @@ export type DesignType =
   | "id-card"
   | "project-report"
   | "business-card"
-  | "celebration-poster";
+  | "celebration-poster"
+  | "photo-frame";
 export type ProfileRow = Tables<"profiles">;
 export type DesignRow = Tables<"designs">;
 export type DesignActivityRow = Tables<"design_activity">;
@@ -37,6 +38,7 @@ export type DesignTemplate = {
   ink: string;
   icon: string;
   aspectRatio?: string;
+  isPremium?: boolean;
 };
 
 export type DesignContent = {
@@ -90,6 +92,7 @@ export const CREATIVE_FIELD_LABELS: Partial<Record<DesignType, CreativeFieldLabe
   "project-report": { headline: "Report title", subtitle: "Course or project type", body: "Summary or submission details" },
   "business-card": { headline: "Studio or business name", subtitle: "Role or tagline", body: "Contact details" },
   "celebration-poster": { headline: "Celebration headline", subtitle: "Person or occasion", body: "Date, place, or message" },
+  "photo-frame": { headline: "Photo caption", subtitle: "Occasion or memory", body: "A note to remember" },
 };
 
 const CREATIVE_DEFAULTS: Partial<Record<DesignType, Partial<DesignContent>>> = {
@@ -103,6 +106,7 @@ const CREATIVE_DEFAULTS: Partial<Record<DesignType, Partial<DesignContent>>> = {
   "project-report": { headline: "Project report", subtitle: "A study in sustainable systems", body: "Submitted as part of the academic programme.", subject: "Sustainable campus design", category: "Academic" },
   "business-card": { headline: "Northstar Studio", subtitle: "Student designer", body: "hello@northstar.studio · northstar.example", category: "Business" },
   "celebration-poster": { headline: "Make a wish", subtitle: "Happy birthday, Jamie!", body: "Cake · Music · Good company", category: "Celebration" },
+  "photo-frame": { headline: "A day to remember", subtitle: "Birthday memories", body: "Keep your favorite moment close", category: "Photo frame" },
 };
 
 export const DESIGN_TYPES: Array<{
@@ -150,6 +154,7 @@ export const DESIGN_TYPES: Array<{
   { type: "project-report", title: "Project report designer", shortTitle: "Reports", description: "Give academic reports a structured, professional cover.", icon: "file-text" },
   { type: "business-card", title: "Business card designer", shortTitle: "Business cards", description: "Share your contact details with a confident first impression.", icon: "folder-open" },
   { type: "celebration-poster", title: "Birthday & celebration posters", shortTitle: "Celebration posters", description: "Make birthdays and milestones feel memorable.", icon: "sparkles" },
+  { type: "photo-frame", title: "Birthday photo frames", shortTitle: "Photo frames", description: "Turn favorite photos into keepsakes and greeting cards.", icon: "image" },
 ];
 
 export const TEMPLATES: DesignTemplate[] = [
@@ -327,6 +332,35 @@ export const TEMPLATES: DesignTemplate[] = [
   { key: "business-card-campus", type: "business-card", name: "Campus connection", category: "College", description: "A friendly card for clubs, peer groups, and campus roles.", background: "#eff6ff", accent: "#3b82f6", ink: "#172554", icon: "folder-open", aspectRatio: "3.5 / 2" },
   { key: "celebration-birthday", type: "celebration-poster", name: "Birthday glow", category: "Birthday", description: "Bright, joyful type for a birthday worth celebrating.", background: "#fff0f4", accent: "#fb7185", ink: "#4c1d40", icon: "sparkles", aspectRatio: "4 / 5" },
   { key: "celebration-party", type: "celebration-poster", name: "Big day energy", category: "Festival", description: "Colorful, energetic artwork for parties and milestones.", background: "#fff5db", accent: "#f59e0b", ink: "#422006", icon: "sparkles", aspectRatio: "4 / 5" },
+  { key: "poster-symposium", type: "poster", name: "Symposium spotlight", category: "Symposium", description: "An editorial announcement for student research and ideas.", background: "#102b50", accent: "#58a1ed", ink: "#ffffff", icon: "flask-conical", isPremium: true },
+  { key: "poster-culturals", type: "poster", name: "Culturals in bloom", category: "Culturals", description: "A vibrant campus poster for music, dance, and arts.", background: "#3a1c53", accent: "#ffb36b", ink: "#ffffff", icon: "sparkles" },
+  { key: "poster-workshop", type: "poster", name: "Workshop studio", category: "Workshops", description: "A hands-on invitation for a practical campus session.", background: "#eaf7f1", accent: "#188867", ink: "#173c32", icon: "presentation" },
+  { key: "poster-seminar", type: "poster", name: "Seminar series", category: "Seminars", description: "A polished format for talks, panels, and lectures.", background: "#f2edff", accent: "#7956dd", ink: "#261749", icon: "book-open-check", isPremium: true },
+  { key: "poster-farewell", type: "poster", name: "One last campus night", category: "Farewell", description: "A warm, celebratory farewell for a graduating class.", background: "#fff0f4", accent: "#d6538c", ink: "#422036", icon: "party-popper" },
+  { key: "poster-inauguration", type: "poster", name: "A new chapter", category: "Inauguration", description: "A confident announcement for a launch or opening day.", background: "#fff5db", accent: "#d99b31", ink: "#422006", icon: "sparkles" },
+  { key: "birthday-invitation", type: "invitation-card", name: "Birthday, together", category: "Birthday invitation", description: "A cheerful invitation with space for the party details.", background: "#fff0f4", accent: "#fb7185", ink: "#4c1d40", icon: "party-popper", aspectRatio: "5 / 7" },
+  { key: "birthday-greeting", type: "celebration-poster", name: "A little more magic", category: "Birthday greeting", description: "A bright birthday greeting card with a personal message.", background: "#fff5db", accent: "#f59e0b", ink: "#422006", icon: "sparkles", aspectRatio: "4 / 5" },
+  { key: "birthday-photo-frame", type: "photo-frame", name: "Birthday memory frame", category: "Birthday photo frame", description: "A photo-first keepsake for a favorite birthday moment.", background: "#fff0f4", accent: "#d6538c", ink: "#422036", icon: "image", aspectRatio: "4 / 5", isPremium: true },
+  { key: "birthday-photo-booth", type: "photo-frame", name: "Party snapshot", category: "Birthday photo frame", description: "A playful frame for party portraits and group photos.", background: "#28124b", accent: "#b48bff", ink: "#ffffff", icon: "image", aspectRatio: "4 / 5" },
+  { key: "marriage-traditional", type: "invitation-card", name: "Together, traditionally", category: "Marriage · Traditional", description: "A timeless invitation with warm, ceremonial accents.", background: "#fff5db", accent: "#a98238", ink: "#332b1e", icon: "notebook-pen", aspectRatio: "5 / 7", isPremium: true },
+  { key: "marriage-modern", type: "invitation-card", name: "Modern vows", category: "Marriage · Modern", description: "A clean, contemporary layout for a modern celebration.", background: "#f4f4f2", accent: "#303a55", ink: "#202433", icon: "notebook-pen", aspectRatio: "5 / 7" },
+  { key: "marriage-elegant", type: "invitation-card", name: "An elegant beginning", category: "Marriage · Elegant", description: "Refined typography and a delicate floral-inspired palette.", background: "#faf4eb", accent: "#ae7a42", ink: "#392819", icon: "sparkles", aspectRatio: "5 / 7", isPremium: true },
+  { key: "ppt-technology", type: "presentation", name: "Future systems", category: "Technology", description: "A crisp technology deck for digital ideas and demos.", background: "#102b50", accent: "#58a1ed", ink: "#ffffff", icon: "presentation", aspectRatio: "16 / 9", isPremium: true },
+  { key: "ppt-business", type: "presentation", name: "Business brief", category: "Business", description: "A confident, structured deck for plans and proposals.", background: "#f4f8ff", accent: "#3565ad", ink: "#182742", icon: "briefcase-business", aspectRatio: "16 / 9" },
+  { key: "ppt-project", type: "presentation", name: "Project showcase", category: "Project presentation", description: "A clear flow for introducing work, process, and results.", background: "#e8faf6", accent: "#10a78b", ink: "#123c3a", icon: "layers-3", aspectRatio: "16 / 9" },
+  { key: "ppt-seminar", type: "presentation", name: "Seminar notes", category: "Seminar", description: "A calm lecture-ready format for ideas and evidence.", background: "#faf4eb", accent: "#ae7a42", ink: "#392819", icon: "book-open-check", aspectRatio: "16 / 9", isPremium: true },
+  { key: "ppt-education", type: "presentation", name: "Learning in focus", category: "Education", description: "A student-friendly theme for lessons and research.", background: "#f2edff", accent: "#7956dd", ink: "#261749", icon: "graduation-cap", aspectRatio: "16 / 9" },
+  { key: "resume-fresher", type: "resume", name: "First opportunity", category: "Fresher", description: "A focused first résumé for new graduates and applicants.", background: "#edf6ff", accent: "#367bc6", ink: "#16314c", icon: "file-user", aspectRatio: "210 / 297" },
+  { key: "resume-student", type: "resume", name: "Student portfolio", category: "Student", description: "A clean résumé for coursework, clubs, and projects.", background: "#eaf7f1", accent: "#188867", ink: "#173c32", icon: "graduation-cap", aspectRatio: "210 / 297", isPremium: true },
+  { key: "resume-professional", type: "resume", name: "Professional profile", category: "Professional", description: "A polished layout for internships and early-career roles.", background: "#f4f4f2", accent: "#303a55", ink: "#202433", icon: "briefcase-business", aspectRatio: "210 / 297" },
+  { key: "cover-project", type: "cover", name: "Project title page", category: "Project cover", description: "A formal cover for a college project or submission.", background: "#edf6ff", accent: "#367bc6", ink: "#16314c", icon: "layers-3", aspectRatio: "210 / 297" },
+  { key: "cover-assignment", type: "cover", name: "Assignment, refined", category: "Assignment cover", description: "A balanced academic cover with room for student details.", background: "#fffdf5", accent: "#a98238", ink: "#332b1e", icon: "notebook-pen", aspectRatio: "210 / 297", isPremium: true },
+  { key: "instagram-festival-post", type: "instagram", name: "Festival square", category: "Festival wishes", description: "A colorful square greeting for seasonal celebrations.", background: "#fff5db", accent: "#f59e0b", ink: "#422006", icon: "sparkles", aspectRatio: "1 / 1" },
+  { key: "instagram-festival-story", type: "instagram", name: "Festival story", category: "Festival wishes", description: "A vertical celebration card for story-sized sharing.", background: "#3a1c53", accent: "#ffb36b", ink: "#ffffff", icon: "sparkles", aspectRatio: "9 / 16", isPremium: true },
+  { key: "certificate-participation", type: "certificate", name: "Certificate of participation", category: "Participation", description: "A formal recognition for workshops and campus events.", background: "#fffdf5", accent: "#a98238", ink: "#332b1e", icon: "graduation-cap", aspectRatio: "11 / 8.5" },
+  { key: "certificate-appreciation", type: "certificate", name: "Certificate of appreciation", category: "Appreciation", description: "A gracious certificate for contribution and service.", background: "#f2edff", accent: "#7956dd", ink: "#261749", icon: "graduation-cap", aspectRatio: "11 / 8.5", isPremium: true },
+  { key: "certificate-achievement", type: "certificate", name: "Achievement award", category: "Achievement", description: "A bright, polished certificate for a meaningful milestone.", background: "#eaf7f1", accent: "#188867", ink: "#173c32", icon: "trophy", aspectRatio: "11 / 8.5" },
+  { key: "photo-frame-memory", type: "photo-frame", name: "Everyday favorite", category: "Photo frame", description: "A simple frame for a cherished moment or greeting.", background: "#f6f1ff", accent: "#7553c8", ink: "#211b33", icon: "image", aspectRatio: "4 / 5", isPremium: true },
 ];
 
 export const COLOR_PALETTES = [

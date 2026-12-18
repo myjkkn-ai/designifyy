@@ -57,6 +57,7 @@ const serviceIcons = {
   "project-report": FileText,
   "business-card": FolderOpen,
   "celebration-poster": Sparkles,
+  "photo-frame": FileImage,
 } satisfies Record<DesignType, typeof FileImage>;
 
 const serviceArt = {
@@ -74,6 +75,7 @@ const serviceArt = {
   "project-report": { tag: "PROJECT REPORT", main: "A CLEAR", accent: "START." },
   "business-card": { tag: "CONTACT · 01", main: "MAKE", accent: "A CONNECTION." },
   "celebration-poster": { tag: "CELEBRATION", main: "MAKE", accent: "A WISH." },
+  "photo-frame": { tag: "BIRTHDAY MEMORIES", main: "FRAME", accent: "YOUR FAVORITE." },
 } satisfies Record<DesignType, { tag: string; main: string; accent: string }>;
 
 function formatDate(value: string) {
@@ -106,6 +108,7 @@ function MiniDesign({ design, compact = false }: { design: DesignRow; compact?: 
     "project-report": "PROJECT REPORT",
     "business-card": "BUSINESS CARD",
     "celebration-poster": "CELEBRATION",
+    "photo-frame": "PHOTO FRAME",
   };
   const headline = type === "cover" || type === "project-report"
     ? content.subject || content.headline || design.title

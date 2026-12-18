@@ -41,13 +41,30 @@ describe("Designify starter content", () => {
   it("keeps all ten additional design categories available with templates", () => {
     const requestedTypes = [
       "logo", "youtube-thumbnail", "instagram", "event-banner", "invitation-card",
-      "certificate", "id-card", "project-report", "business-card", "celebration-poster",
+      "certificate", "id-card", "project-report", "business-card", "celebration-poster", "photo-frame",
     ];
 
     expect(DESIGN_TYPES.map((entry) => entry.type)).toEqual(expect.arrayContaining(requestedTypes));
     for (const type of requestedTypes) {
       expect(TEMPLATES.filter((template) => template.type === type).length).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  it("ships the requested student collections with editable free and premium choices", () => {
+    const requiredCollections = [
+      "Symposium", "Culturals", "Workshops", "Seminars", "Farewell", "Inauguration",
+      "Birthday invitation", "Birthday greeting", "Birthday photo frame",
+      "Education", "Business", "Technology", "Project presentation", "Seminar",
+      "Professional", "Fresher", "Student", "Project cover", "Assignment cover",
+      "Marriage · Traditional", "Marriage · Modern", "Marriage · Elegant",
+      "Festival wishes", "Participation", "Achievement", "Appreciation",
+    ];
+
+    for (const category of requiredCollections) {
+      expect(TEMPLATES.some((template) => template.category === category), `${category} has a ready-made template`).toBe(true);
+    }
+    expect(TEMPLATES.some((template) => template.isPremium === true)).toBe(true);
+    expect(TEMPLATES.some((template) => template.isPremium !== true)).toBe(true);
   });
 
   it("stores template favorites without replacing other profile preferences", () => {

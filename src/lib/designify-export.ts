@@ -46,7 +46,7 @@ function blobAsDataUrl(blob: Blob) {
   });
 }
 
-async function makePptx(content: DesignContent, title: string) {
+async function makePptx(content: DesignContent, title: string, imageData?: string) {
   const PptxGenJS = (await import("pptxgenjs")).default;
   const presentation = new PptxGenJS();
   presentation.layout = "LAYOUT_WIDE";
@@ -61,16 +61,17 @@ async function makePptx(content: DesignContent, title: string) {
     slide.background = { color: background };
     slide.addShape(presentation.ShapeType.rect, { x: 0, y: 0, w: 0.2, h: 7.5, fill: { color: accent }, line: { color: accent } });
     slide.addShape(presentation.ShapeType.ellipse, { x: 10.1, y: -1.25, w: 4.1, h: 4.1, fill: { color: accent, transparency: 84 }, line: { color: accent, transparency: 100 } });
+    if (imageData) slide.addImage({ data: imageData, x: 8.45, y: 2.25, w: 3.55, h: 2.65 });
     slide.addText(index === 0 ? content.headline || title : item.title, {
-      x: 0.85, y: 0.85, w: 10.7, h: 1.35, fontFace: content.fontFamily, fontSize: index === 0 ? 38 : 32,
+      x: 0.85, y: 0.85, w: imageData ? 7.25 : 10.7, h: 1.35, fontFace: content.fontFamily, fontSize: index === 0 ? 38 : 32,
       bold: true, color: lightBackground ? "302943" : "FFFFFF", margin: 0, breakLine: false,
     });
     if (index === 0 && content.subtitle) {
-      slide.addText(content.subtitle, { x: 0.9, y: 2.3, w: 10, h: 0.55, fontFace: content.fontFamily, fontSize: 18, color: accent, margin: 0 });
+      slide.addText(content.subtitle, { x: 0.9, y: 2.3, w: imageData ? 7.1 : 10, h: 0.55, fontFace: content.fontFamily, fontSize: 18, color: accent, margin: 0 });
     }
     slide.addShape(presentation.ShapeType.line, { x: 0.9, y: 3.05, w: 1.05, h: 0, line: { color: accent, width: 2.5 } });
     slide.addText(index === 0 ? item.body || content.body : item.body, {
-      x: 0.9, y: 3.45, w: 10.1, h: 1.45, fontFace: content.fontFamily, fontSize: 21,
+      x: 0.9, y: 3.45, w: imageData ? 7.1 : 10.1, h: 1.45, fontFace: content.fontFamily, fontSize: 21,
       color: lightBackground ? "5D566C" : "F7F3FF", margin: 0,
       breakLine: false, valign: "top",
     });
@@ -105,6 +106,19 @@ async function makePptx(content: DesignContent, title: string) {
   return new Blob([normalized], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
 }
 
+async function imageDataFromNode(node: HTMLElement) {
+  const image = node.querySelector("img");
+  if (!image) return undefined;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext("2d");
+  if (!context) return undefined;
+  context.drawImage(image, 0, 0);
+  return canvas.toDataURL("image/png").replace(/^data:/, "");
+}
+
 export async function buildExportFiles(node: HTMLElement, type: DesignType, content: DesignContent, title: string): Promise<PreparedDesignFiles> {
   const { toBlob } = await import("html-to-image");
   const png = await toBlob(node, { pixelRatio: 2, cacheBust: true, skipFonts: true, backgroundColor: content.backgroundColor });
@@ -128,6 +142,6 @@ export async function buildExportFiles(node: HTMLElement, type: DesignType, cont
   }
   pdf.addImage(imageData, "PNG", (pageWidth - width) / 2, (pageHeight - height) / 2, width, height, undefined, "FAST");
   const files: PreparedDesignFiles = { png, pdf: pdf.output("blob") };
-  if (type === "presentation") files.pptx = await makePptx(content, title);
+  if (type === "presentation") files.pptx = await makePptx(content, title, await imageDataFromNode(node));
   return files;
 }
