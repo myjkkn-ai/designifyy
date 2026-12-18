@@ -62,7 +62,7 @@ export function DesignCanvas({
     );
   }
 
-  if (type === "logo" || type === "youtube-thumbnail" || type === "instagram" || type === "event-banner" || type === "invitation-card" || type === "certificate" || type === "id-card" || type === "project-report" || type === "business-card" || type === "celebration-poster" || type === "photo-frame") {
+  if (type === "logo" || type === "youtube-thumbnail" || type === "instagram" || type === "instagram-story" || type === "event-banner" || type === "invitation-card" || type === "certificate" || type === "id-card" || type === "project-report" || type === "business-card" || type === "celebration-poster" || type === "photo-frame") {
     const creativeStyle: CSSProperties = {
       ...tone,
       ...(template.aspectRatio ? { aspectRatio: template.aspectRatio } : {}),

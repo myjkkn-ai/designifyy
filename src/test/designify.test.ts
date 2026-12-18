@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AI_ASSISTANT_CATEGORIES, AI_ASSISTANT_TEMPLATES, DESIGN_STATUSES, DESIGN_TYPES, TEMPLATES, createInitialContent, getFavoriteTemplateKeys, getTemplate, isDesignStatus, parseDesignContent, withFavoriteTemplateKeys } from "@/lib/designify";
+import { AI_ASSISTANT_CATEGORIES, AI_ASSISTANT_TEMPLATES, DESIGN_STATUSES, DESIGN_TYPES, TEMPLATES, createInitialContent, getFavoriteTemplateKeys, getTemplate, getTemplateColorFamily, isDesignStatus, parseDesignContent, withFavoriteTemplateKeys } from "@/lib/designify";
 import { designAdviceSchema } from "@/lib/designify-ai";
 import type { ProfileRow } from "@/lib/designify";
 
@@ -40,13 +40,25 @@ describe("Designify starter content", () => {
 
   it("keeps all ten additional design categories available with templates", () => {
     const requestedTypes = [
-      "logo", "youtube-thumbnail", "instagram", "event-banner", "invitation-card",
+      "logo", "youtube-thumbnail", "instagram", "instagram-story", "event-banner", "invitation-card",
       "certificate", "id-card", "project-report", "business-card", "celebration-poster", "photo-frame",
     ];
 
     expect(DESIGN_TYPES.map((entry) => entry.type)).toEqual(expect.arrayContaining(requestedTypes));
     for (const type of requestedTypes) {
       expect(TEMPLATES.filter((template) => template.type === type).length).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it("ships at least twenty editable, visually varied templates in every design tool", () => {
+    expect(DESIGN_TYPES).toHaveLength(16);
+    for (const { type } of DESIGN_TYPES) {
+      const templates = TEMPLATES.filter((template) => template.type === type);
+      expect(templates.length, `${type} opens with at least 20 templates`).toBeGreaterThanOrEqual(20);
+      expect(new Set(templates.map((template) => template.key)).size).toBeGreaterThanOrEqual(20);
+      expect(new Set(templates.map((template) => template.name)).size).toBeGreaterThanOrEqual(20);
+      expect(new Set(templates.map((template) => template.background)).size).toBeGreaterThanOrEqual(4);
+      expect(new Set(templates.map((template) => template.layoutStyle).filter(Boolean)).size).toBeGreaterThanOrEqual(4);
     }
   });
 
@@ -92,6 +104,12 @@ describe("Designify starter content", () => {
     expect(DESIGN_STATUSES).toEqual(["Pending", "In Progress", "Completed"]);
     expect(isDesignStatus("In Progress")).toBe(true);
     expect(isDesignStatus("Archived")).toBe(false);
+  });
+
+  it("provides a useful colour family for each template background", () => {
+    expect(getTemplateColorFamily(getTemplate("logo-minimal"))).toBe("Violet");
+    expect(getTemplateColorFamily(getTemplate("thumbnail-study"))).toBe("Blue");
+    expect(getTemplateColorFamily(getTemplate("business-card-studio"))).toBe("Neutral");
   });
 });
 

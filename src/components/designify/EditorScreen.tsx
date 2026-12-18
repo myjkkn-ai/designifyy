@@ -241,7 +241,8 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
     : type === "poster" ? "PORTRAIT POSTER"
       : type === "logo" ? "SQUARE LOGO"
         : type === "youtube-thumbnail" ? "16:9 THUMBNAIL"
-          : type === "instagram" ? (selectedTemplate.aspectRatio === "9 / 16" ? "9:16 STORY" : "1:1 POST")
+          : type === "instagram-story" ? "9:16 STORY"
+            : type === "instagram" ? "1:1 POST"
             : type === "event-banner" ? "WIDE EVENT BANNER"
               : type === "invitation-card" ? "INVITATION CARD"
                 : type === "certificate" ? "LANDSCAPE CERTIFICATE"

@@ -9,6 +9,7 @@ export type DesignType =
   | "logo"
   | "youtube-thumbnail"
   | "instagram"
+  | "instagram-story"
   | "event-banner"
   | "invitation-card"
   | "certificate"
@@ -53,7 +54,10 @@ export type DesignTemplate = {
   assistantCategory?: AssistantCategoryId;
   fontFamily?: string;
   layoutStyle?: TemplateLayoutStyle;
+  colorFamily?: TemplateColorFamily;
 };
+
+export type TemplateColorFamily = "Violet" | "Blue" | "Green" | "Gold" | "Warm" | "Rose" | "Neutral";
 
 export type DesignContent = {
   headline: string;
@@ -99,6 +103,7 @@ export const CREATIVE_FIELD_LABELS: Partial<Record<DesignType, CreativeFieldLabe
   logo: { headline: "Brand or project name", subtitle: "Tagline", body: "Short brand description" },
   "youtube-thumbnail": { headline: "Video title", subtitle: "Hook or episode", body: "Channel or creator name" },
   instagram: { headline: "Post headline", subtitle: "Supporting line", body: "Caption or handle" },
+  "instagram-story": { headline: "Story headline", subtitle: "A moment worth sharing", body: "Add a short caption or call to action" },
   "event-banner": { headline: "Event name", subtitle: "Date and time", body: "Venue or call to action" },
   "invitation-card": { headline: "Occasion", subtitle: "Host or honouree", body: "Date, time, venue, and RSVP" },
   certificate: { headline: "Certificate title", subtitle: "Recognition", body: "Achievement details" },
@@ -113,6 +118,7 @@ const CREATIVE_DEFAULTS: Partial<Record<DesignType, Partial<DesignContent>>> = {
   logo: { headline: "Northstar Studio", subtitle: "Made for meaningful ideas", body: "Identity · Stories · Community", category: "Student brand" },
   "youtube-thumbnail": { headline: "Study smarter", subtitle: "5 tips in 5 minutes", body: "DESIGNIFY · NEW VIDEO", category: "YouTube" },
   instagram: { headline: "Build your portfolio", subtitle: "One idea a day", body: "Save this for your next project · @designify", category: "Instagram" },
+  "instagram-story": { headline: "A little more color", subtitle: "Today on campus", body: "Tap through · @designify", category: "Instagram story" },
   "event-banner": { headline: "Create together", subtitle: "Design Week · 2026", body: "Workshops · Music · Student showcase", category: "College event" },
   "invitation-card": { headline: "You’re invited", subtitle: "The Spring Showcase", body: "Friday · 6:00 PM · Campus Hall", category: "Invitation" },
   certificate: { headline: "Certificate of Achievement", subtitle: "Presented in recognition of", body: "Outstanding dedication and creative work.", category: "Certificate" },
@@ -159,8 +165,9 @@ export const DESIGN_TYPES: Array<{
     icon: "notebook-pen",
   },
   { type: "logo", title: "Logo maker", shortTitle: "Logos", description: "Create a visual signature for a project, club, or idea.", icon: "sparkles" },
-  { type: "youtube-thumbnail", title: "YouTube thumbnail maker", shortTitle: "Thumbnails", description: "Design bold video covers that stand out in a feed.", icon: "file-image" },
-  { type: "instagram", title: "Instagram post & story designer", shortTitle: "Social posts", description: "Create share-ready posts and vertical stories.", icon: "palette" },
+  { type: "youtube-thumbnail", title: "Tamil thumbnail maker", shortTitle: "Tamil thumbnails", description: "Create bold, high-contrast Tamil video covers.", icon: "file-image" },
+  { type: "instagram", title: "Instagram post designer", shortTitle: "Instagram posts", description: "Create share-ready square posts for campus and beyond.", icon: "palette" },
+  { type: "instagram-story", title: "Instagram story designer", shortTitle: "Instagram stories", description: "Design vertical stories for announcements and celebrations.", icon: "palette" },
   { type: "event-banner", title: "College event banner", shortTitle: "Event banners", description: "Make a wide, welcoming banner for campus events.", icon: "presentation" },
   { type: "invitation-card", title: "Invitation card maker", shortTitle: "Invitations", description: "Set the tone for a celebration, showcase, or gathering.", icon: "notebook-pen" },
   { type: "certificate", title: "Certificate designer", shortTitle: "Certificates", description: "Recognize effort with a polished certificate.", icon: "graduation-cap" },
@@ -461,7 +468,7 @@ export const AI_ASSISTANT_CATEGORIES: Array<{
     title: "Social Media Designs",
     description: "Instagram posts and stories for festivals, promotions, and daily ideas.",
     icon: "instagram",
-    designTypes: ["instagram"],
+    designTypes: ["instagram", "instagram-story"],
     aspectRatios: ["1 / 1", "9 / 16"],
     names: ["Instagram inspiration post", "Story announcement", "Festival wishes", "Student creator post", "Campus promotion", "Daily motivation", "Event countdown", "Portfolio spotlight", "Colourful celebration", "Minimal quote story"],
     moods: ["Editorial", "Vertical", "Festival", "Creative", "Promotional", "Minimal", "Energetic", "Portfolio", "Colourful", "Modern"],
@@ -508,6 +515,95 @@ export const AI_ASSISTANT_TEMPLATES: DesignTemplate[] = AI_ASSISTANT_CATEGORIES.
 
 TEMPLATES.push(...AI_ASSISTANT_TEMPLATES);
 
+export const TEMPLATE_COLOR_FAMILIES: TemplateColorFamily[] = ["Violet", "Blue", "Green", "Gold", "Warm", "Rose", "Neutral"];
+
+const GALLERY_PALETTES: Array<{ background: string; accent: string; ink: string; family: TemplateColorFamily }> = [
+  { background: "#21153f", accent: "#b18cff", ink: "#ffffff", family: "Violet" },
+  { background: "#f2eaff", accent: "#7652c9", ink: "#2d2145", family: "Violet" },
+  { background: "#182d50", accent: "#68b9f0", ink: "#ffffff", family: "Blue" },
+  { background: "#e8f3ff", accent: "#3679c8", ink: "#183252", family: "Blue" },
+  { background: "#153d35", accent: "#71c5a8", ink: "#ffffff", family: "Green" },
+  { background: "#e8f7ef", accent: "#298568", ink: "#18372e", family: "Green" },
+  { background: "#4d351c", accent: "#e4b64e", ink: "#fffaf0", family: "Gold" },
+  { background: "#fff4cf", accent: "#c88719", ink: "#473317", family: "Gold" },
+  { background: "#fff0e4", accent: "#df8054", ink: "#492b20", family: "Warm" },
+  { background: "#f8e7d8", accent: "#b65d3f", ink: "#42261f", family: "Warm" },
+  { background: "#4d1e3b", accent: "#fa9bbd", ink: "#fff6fb", family: "Rose" },
+  { background: "#fff0f5", accent: "#d6538c", ink: "#432039", family: "Rose" },
+  { background: "#20252e", accent: "#c8d1df", ink: "#f8f9fb", family: "Neutral" },
+  { background: "#f4f2ed", accent: "#59606a", ink: "#292c32", family: "Neutral" },
+  { background: "#341c58", accent: "#fb9e63", ink: "#ffffff", family: "Violet" },
+  { background: "#e9f5fb", accent: "#177da3", ink: "#173344", family: "Blue" },
+  { background: "#f3eee2", accent: "#a76b37", ink: "#3d2c1e", family: "Warm" },
+  { background: "#f7e7c9", accent: "#8c5f28", ink: "#392b1d", family: "Gold" },
+  { background: "#e9f1e8", accent: "#5d8059", ink: "#29392a", family: "Green" },
+  { background: "#f8e9e8", accent: "#b65f6d", ink: "#43272d", family: "Rose" },
+];
+
+const GALLERY_STYLE_NAMES = [
+  "Editorial Muse", "Aurora Layers", "Clean Grid", "Bold Type", "Framed Story",
+  "Split Focus", "Campus Glow", "Quiet Luxury", "Playful Shapes", "Modern Heritage",
+  "Color Block", "Soft Bloom", "Night Signal", "Studio Mono", "Future Form",
+  "Golden Hour", "Fresh Notes", "Classic Serif", "Electric Edge", "Paper Texture",
+];
+const GALLERY_LAYOUTS: TemplateLayoutStyle[] = ["editorial", "split", "centered", "bold", "framed"];
+const GALLERY_FONTS = ["DM Sans", "Manrope", "Georgia", "Arial", "Trebuchet MS"];
+const GALLERY_THEMES: Record<DesignType, string[]> = {
+  poster: ["College poster", "Business advert", "Awareness poster", "Symposium", "Festival", "Campus event", "Promotion", "Education", "Typography", "Culturals"],
+  presentation: ["College project", "Business deck", "Education", "Technology", "Seminar", "Research", "Minimal slides", "Creative pitch", "Final-year review", "Startup story"],
+  resume: ["Professional resume", "Fresher resume", "Student resume", "Modern profile", "Corporate resume", "Creative resume", "ATS-friendly", "Internship profile", "Portfolio resume", "Simple resume"],
+  cover: ["College assignment", "University cover", "Project cover", "Practical record", "Research cover", "Minimal submission", "Department cover", "Coursework", "Academic report", "Creative cover"],
+  logo: ["Business logo", "Company identity", "Fashion brand", "Education logo", "Technology mark", "Creative brand", "Campus club", "Portfolio identity", "Studio emblem", "Modern monogram"],
+  "youtube-thumbnail": ["Tamil education", "Cinema style", "Tamil news", "Trending topic", "Study tips", "Movie review", "Campus update", "Tamil culture", "Tech explainer", "Creator story"],
+  instagram: ["Birthday post", "Festival post", "Business promo", "Quote card", "College update", "Fashion post", "Food feature", "Portfolio post", "Event countdown", "Campus life"],
+  "instagram-story": ["Birthday story", "Festival story", "Business story", "Quote story", "College update", "Fashion story", "Food story", "Event invite", "Countdown", "Daily moment"],
+  "event-banner": ["Symposium banner", "Cultural event", "Sports day", "College function", "Workshop", "Hackathon", "Farewell", "Graduation day", "Seminar", "Pongal celebration"],
+  "invitation-card": ["Birthday invite", "Wedding invite", "College event", "Engagement", "Traditional invite", "Modern invite", "Garden ceremony", "Family celebration", "Elegant gathering", "Festival invitation"],
+  certificate: ["Participation", "Achievement", "Appreciation", "Course completion", "Competition", "Workshop award", "Academic merit", "Volunteer recognition", "Leadership award", "Creative milestone"],
+  "id-card": ["College ID", "Student ID", "Employee ID", "Event ID", "Club member", "Library card", "Campus crew", "Volunteer pass", "Speaker badge", "Conference pass"],
+  "project-report": ["College project", "Final-year project", "Research report", "Business project", "Professional report", "Science report", "Design study", "Case study", "Field research", "Practical record"],
+  "business-card": ["Personal card", "Company card", "Creative visiting card", "Corporate card", "Student designer", "Studio contact", "Consultant profile", "Club organizer", "Portfolio card", "Modern contact"],
+  "celebration-poster": ["Birthday poster", "Friends celebration", "Family celebration", "Anniversary poster", "Party invitation", "Birthday greeting", "Milestone moment", "Cake celebration", "Balloon party", "Festive wishes"],
+  "photo-frame": ["Birthday frame", "Friends photo", "Family memory", "Anniversary frame", "Party collage", "Floral portrait", "Cute keepsake", "Luxury frame", "Colorful snapshot", "Celebration memory"],
+};
+const GALLERY_RATIOS: Record<DesignType, string> = {
+  poster: "4 / 5", presentation: "16 / 9", resume: "210 / 297", cover: "210 / 297",
+  logo: "1 / 1", "youtube-thumbnail": "16 / 9", instagram: "1 / 1", "instagram-story": "9 / 16",
+  "event-banner": "3 / 1", "invitation-card": "5 / 7", certificate: "11 / 8.5", "id-card": "3 / 4",
+  "project-report": "210 / 297", "business-card": "3.5 / 2", "celebration-poster": "4 / 5", "photo-frame": "4 / 5",
+};
+
+const completeTemplateGallery = DESIGN_TYPES.flatMap(({ type, icon }) => {
+  const existingNames = new Set(TEMPLATES.filter((template) => template.type === type).map((template) => template.name));
+  const needed = Math.max(0, 20 - existingNames.size);
+  const themes = GALLERY_THEMES[type];
+  return Array.from({ length: needed }, (_, index): DesignTemplate => {
+    const palette = GALLERY_PALETTES[index % GALLERY_PALETTES.length]!;
+    const fontFamily = GALLERY_FONTS[index % GALLERY_FONTS.length]!;
+    const layoutStyle = GALLERY_LAYOUTS[index % GALLERY_LAYOUTS.length]!;
+    const theme = themes[index % themes.length] ?? "Creative design";
+    const style = GALLERY_STYLE_NAMES[index % GALLERY_STYLE_NAMES.length] ?? "Studio style";
+    return {
+      key: `gallery-${type}-${index + 1}`,
+      type,
+      name: `${theme} · ${style} ${String(index + 1).padStart(2, "0")}`,
+      category: theme,
+      description: `${style} composition for ${theme.toLocaleLowerCase()}, with ${palette.family.toLocaleLowerCase()} tones and editable details.`,
+      background: palette.background,
+      accent: palette.accent,
+      ink: palette.ink,
+      icon,
+      aspectRatio: GALLERY_RATIOS[type],
+      isPremium: index % 5 === 4,
+      fontFamily,
+      layoutStyle,
+      colorFamily: palette.family,
+    };
+  });
+});
+
+TEMPLATES.push(...completeTemplateGallery);
+
 export function getTemplate(key: string): DesignTemplate {
   return TEMPLATES.find((template) => template.key === key) ?? TEMPLATES[0]!;
 }
@@ -518,6 +614,31 @@ export function getDesignType(type: DesignType) {
 
 export function getTemplates(type?: DesignType | null) {
   return type ? TEMPLATES.filter((template) => template.type === type) : TEMPLATES;
+}
+
+export function getTemplateColorFamily(template: DesignTemplate): TemplateColorFamily {
+  if (template.colorFamily) return template.colorFamily;
+  const hex = template.background.replace("#", "").slice(0, 6);
+  if (!/^[\da-f]{6}$/i.test(hex)) return "Neutral";
+  const channels = [0, 2, 4].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  const red = channels[0] ?? 0;
+  const green = channels[1] ?? 0;
+  const blue = channels[2] ?? 0;
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const delta = max - min;
+  if (delta < 0.025) return "Neutral";
+  let hue = 0;
+  if (max === red) hue = 60 * (((green - blue) / delta) % 6);
+  else if (max === green) hue = 60 * ((blue - red) / delta + 2);
+  else hue = 60 * ((red - green) / delta + 4);
+  if (hue < 0) hue += 360;
+  if (hue >= 330 || hue < 15) return "Rose";
+  if (hue < 45) return "Warm";
+  if (hue < 75) return "Gold";
+  if (hue < 165) return "Green";
+  if (hue < 255) return "Blue";
+  return "Violet";
 }
 
 export function createInitialContent(
