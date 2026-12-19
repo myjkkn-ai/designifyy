@@ -285,6 +285,7 @@ const appMessagesEnglish = {
   archiveDuplicateSuccess: "A copy was added to My designs.",
   archiveDeleteError: "We couldn't delete that design. Please try again.",
   archiveDuplicateError: "We couldn't duplicate that design. Please try again.",
+  archiveDuplicateActivityWarning: "A copy was added, but its activity couldn't be recorded.",
 } as const;
 
 const galleryEnglish = {

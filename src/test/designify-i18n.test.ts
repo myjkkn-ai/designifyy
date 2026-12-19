@@ -7,7 +7,7 @@ import type { Json } from "@/integrations/supabase/types";
 const localizedUiMessages: DesignifyMessage[] = [
   "voiceSpeak", "voiceClose", "voiceInput", "voiceDialogDescription", "voiceStart", "voiceRecordAgain", "voicePause", "voiceResume", "voiceStop", "voiceReplay", "voiceReplayAgain", "voiceTranscribeAgain", "voiceTranscribing", "voiceEditTranscript", "voiceUseText", "voiceConverting", "voicePrivacyHint", "voiceErrorShort", "voiceErrorLarge", "voiceErrorUnsupported", "voiceErrorPermission", "voiceErrorRecord", "voiceErrorPlayback", "voiceErrorGeneric", "voiceErrorNoWords", "voiceErrorCredits", "voiceErrorBusy",
   "fieldProjectName", "fieldUntitledDesign", "fieldHeadline", "fieldShortDescription", "fieldDetails", "fieldBigIdea", "fieldEventDetails", "fieldEventCategory", "fieldPresentationTitle", "fieldSubtitle", "fieldShortTopic", "fieldYourSlides", "fieldAddSlide", "fieldNewSlide", "fieldAudiencePoint", "fieldSlideTitle", "fieldSlideDetails", "fieldRoleHeadline", "fieldExperienceProjects", "fieldSubjectProjectTitle", "fieldSubmissionDate", "fieldProjectType", "fieldCollectionLabel", "fieldCollegeOrganization", "fieldDate", "fieldName", "fieldRoleTitle", "fieldEducation", "fieldSkills",
-  "assistantIntro", "assistantCategoryStart", "assistantChooseDirection", "assistantCollectionCount", "assistantGalleryEyebrow", "assistantFreePremium", "assistantNoMatches", "assistantNoFavorites", "assistantFavoriteHint", "assistantSearchAnother", "assistantCustomIdea", "assistantPerkTitleCaption", "assistantPerkPalette", "assistantPerkLayout", "assistantGenerator", "assistantPromptExample", "assistantPromptCount", "assistantError", "assistantDirection", "assistantNewIdea", "assistantTitleCaption", "assistantSuggestedTitle", "assistantCaption", "assistantPalette", "assistantPaletteAdvice", "assistantTemplateDirection", "assistantFont", "assistantTryNext", "assistantReadyCta", "assistantOpenDesign",
+  "assistantIntro", "assistantCategoryStart", "assistantChooseDirection", "assistantCollectionCount", "assistantGalleryEyebrow", "assistantFreePremium", "assistantNoMatches", "assistantNoFavorites", "assistantFavoriteHint", "assistantSearchAnother", "assistantCustomIdea", "assistantPerkTitleCaption", "assistantPerkPalette", "assistantPerkLayout", "assistantGenerator", "assistantPromptExample", "assistantPromptCount", "assistantError", "assistantDirection", "assistantNewIdea", "assistantTitleCaption", "assistantSuggestedTitle", "assistantCaption", "assistantPalette", "assistantPaletteAdvice", "assistantTemplateDirection", "assistantFont", "assistantTryNext", "assistantReadyCta", "assistantOpenDesign", "archiveDuplicateActivityWarning",
 ];
 
 describe("Designify language preferences", () => {
@@ -32,6 +32,7 @@ describe("Designify language preferences", () => {
     expect(translate("ta", "voiceStart")).not.toBe(translate("en", "voiceStart"));
     expect(translate("ar", "assistantIntro")).not.toBe(translate("en", "assistantIntro"));
     expect(translate("ja", "fieldProjectName")).not.toBe(translate("en", "fieldProjectName"));
+    expect(translate("ta", "archiveDuplicateActivityWarning")).not.toBe(translate("en", "archiveDuplicateActivityWarning"));
   });
 
   it("stores the preferred language without replacing other saved profile preferences", () => {
