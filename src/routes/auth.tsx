@@ -5,6 +5,7 @@ import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
+import { LanguageSelector, useLanguage } from "@/components/designify/LanguageProvider";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -37,6 +38,7 @@ function GoogleMark() {
 }
 
 function AuthPage() {
+  const { t } = useLanguage();
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -66,15 +68,15 @@ function AuthPage() {
         if (data.session) {
           await navigate({ to: "/dashboard" });
         } else {
-          setMessage("Your account is ready. Check your email to confirm it, then come back to sign in.");
+          setMessage(t("emailConfirmation"));
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         await navigate({ to: "/dashboard" });
       }
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "We couldn't complete that request. Please try again.");
+    } catch {
+      setErrorMessage(t("authRequestFailed"));
     } finally {
       setBusy("");
     }
@@ -89,7 +91,7 @@ function AuthPage() {
       if (result.error) throw result.error;
       if (!result.redirected) await navigate({ to: "/dashboard" });
     } catch {
-      setErrorMessage("That sign-in didn't finish. Please try again or use your email instead.");
+      setErrorMessage(t("authRequestFailed"));
     } finally {
       setBusy("");
     }
@@ -100,76 +102,80 @@ function AuthPage() {
   return (
     <main className="auth-page">
       <section className="auth-story">
-        <Link to="/" className="auth-back-link"><ArrowLeft size={16} /> Back to Designify</Link>
+        <Link to="/" className="auth-back-link"><ArrowLeft size={16} /> {t("backToDesignify")}</Link>
         <div className="auth-story-content">
-          <div className="eyebrow"><Sparkles size={14} /> MADE FOR STUDENT IDEAS</div>
-          <h1>Your next<br /><span>great idea</span><br />starts here.</h1>
-          <p>Keep your creative work in one place, pick up where you left off, and make something you’re proud to share.</p>
+          <div className="eyebrow"><Sparkles size={14} /> {t("authEyebrow")}</div>
+          <h1>{t("authHeadline")}</h1>
+          <p>{t("authDescription")}</p>
           <div className="auth-story-art" aria-hidden="true">
             <div className="auth-story-poster"><span>MAKE<br />IT<br /><em>MATTER</em></span><i>✳</i></div>
             <div className="auth-story-note"><span>YOUR IDEAS</span><strong>DESERVE<br />A CANVAS</strong></div>
             <div className="auth-story-spark">✳</div>
           </div>
-          <div className="auth-story-caption"><span /> Posters · slides · resumes · so much more</div>
+          <div className="auth-story-caption"><span /> {t("authServices")}</div>
         </div>
       </section>
 
       <section className="auth-form-side">
         <Link to="/" className="brand-wordmark auth-mobile-brand">DESIGNIFY<span>.</span></Link>
         <div className="auth-card">
-          <div className="auth-card-topline"><span className="auth-step">YOUR CREATIVE SPACE</span><span>01 <i>/ 01</i></span></div>
+          <div className="auth-card-topline"><span className="auth-step">{t("creativeSpace")}</span><span>01 <i>/ 01</i></span></div>
+          <div className="auth-language-choice">
+            <div><strong>{t("chooseLanguageFirst")}</strong><p>{t("languageIntro")}</p></div>
+            <LanguageSelector id="auth-language" />
+          </div>
           <div className="auth-title-block">
             <span className="auth-title-icon"><Sparkles size={20} /></span>
-            <h2>{isSignup ? "Create your account" : "Welcome back"}</h2>
-            <p>{isSignup ? "Your next project is only a few clicks away." : "Your ideas are right where you left them."}</p>
+            <h2>{isSignup ? t("createAccount") : t("welcomeBack")}</h2>
+            <p>{isSignup ? t("signupSubtitle") : t("signinSubtitle")}</p>
           </div>
 
           <div className="auth-provider-list">
             <button type="button" className="auth-provider-button google-provider" onClick={() => void socialSignIn("google")} disabled={Boolean(busy)}>
-              <GoogleMark /> <span>Continue with Google</span>
+              <GoogleMark /> <span>{t("continueGoogle")}</span>
             </button>
             <button type="button" className="auth-provider-button lovable-provider" onClick={() => void socialSignIn("lovable")} disabled={Boolean(busy)}>
-              <LovableMark className="auth-lovable-mark" /> <span>Continue with Lovable</span>
+              <LovableMark className="auth-lovable-mark" /> <span>{t("continueLovable")}</span>
             </button>
           </div>
 
-          <div className="auth-divider"><span /> <small>OR CONTINUE WITH EMAIL</small> <span /></div>
+          <div className="auth-divider"><span /> <small>{t("emailDivider")}</small> <span /></div>
 
           <form className="auth-form" onSubmit={(event) => void submitEmail(event)}>
             {isSignup && (
               <label className="form-field">
-                <span>Your name</span>
+                <span>{t("yourName")}</span>
                 <input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Aisha Rahman" required />
               </label>
             )}
             <label className="form-field">
-              <span>Email address</span>
+              <span>{t("emailAddress")}</span>
               <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@college.edu" required />
             </label>
             <label className="form-field">
-              <span>Password</span>
+              <span>{t("password")}</span>
               <div className="password-input-wrap">
-                <input type={showPassword ? "text" : "password"} autoComplete={isSignup ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 6 characters" minLength={6} required />
+                <input type={showPassword ? "text" : "password"} autoComplete={isSignup ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t("passwordPlaceholder")} minLength={6} required />
                 <button type="button" className="password-toggle" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((shown) => !shown)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
               </div>
             </label>
             {message && <p className="auth-success" role="status"><CheckCircle2 size={17} />{message}</p>}
             {errorMessage && <p className="auth-error" role="alert">{errorMessage}</p>}
             <button type="submit" className="button button-primary auth-submit" disabled={Boolean(busy)}>
-              {busy === "email" ? "Please wait…" : isSignup ? "Create my account" : "Log in"}
+              {busy === "email" ? "Please wait…" : isSignup ? t("createAccount") : t("login")}
               <ArrowRight size={17} />
             </button>
           </form>
 
           <p className="auth-mode-switch">
-            {isSignup ? "Already have an account?" : "New to Designify?"}{" "}
+            {isSignup ? t("alreadyHaveAccount") : t("newToDesignify")}{" "}
             <button type="button" onClick={() => { setMode(isSignup ? "signin" : "signup"); setMessage(""); setErrorMessage(""); }}>
-              {isSignup ? "Log in" : "Create an account"} <ArrowUpRight size={14} />
+              {isSignup ? t("login") : t("createAccount")} <ArrowUpRight size={14} />
             </button>
           </p>
-          <p className="auth-privacy-note">Your designs and student profile are private to your account.</p>
+          <p className="auth-privacy-note">{t("authPrivacy")}</p>
         </div>
-        <p className="auth-legal">By continuing, you agree to use Designify respectfully and keep your account details safe.</p>
+        <p className="auth-legal">{t("authLegal")}</p>
       </section>
     </main>
   );

@@ -27,6 +27,7 @@ import { designQueryOptions, profileQueryOptions, recordDesignActivity } from "@
 import { buildExportFiles, deliverFile, type PreparedDesignFiles } from "@/lib/designify-export";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
+import { useLanguage } from "@/components/designify/LanguageProvider";
 
 type EditorScreenProps = { type: DesignType; userId: string; designId: string | null; initialTemplateKey: string | null };
 
@@ -71,6 +72,7 @@ function VoiceTextField({
 }
 
 export function EditorScreen({ type, userId, designId, initialTemplateKey }: EditorScreenProps) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -293,11 +295,11 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
   return (
     <div className="workspace-page editor-page">
       <div className="editor-topbar">
-        <Link to="/dashboard" className="editor-back-link"><ArrowLeft size={16} /> Back to studio</Link>
+        <Link to="/dashboard" className="editor-back-link"><ArrowLeft size={16} /> {t("overview")}</Link>
         <div className="editor-topbar-title"><span className="editor-type-icon">{type === "presentation" ? <Presentation size={16} /> : <FileImage size={16} />}</span><span>{pageType?.title ?? "Design editor"}</span></div>
         <div className="editor-top-actions">
           <span className="editor-save-status" role="status">{saveDesign.isPending ? <><LoaderCircle size={14} className="spin" /> Saving…</> : savingMessage}</span>
-          <button type="button" className="button button-primary editor-save-button" disabled={saveDesign.isPending} onClick={() => saveDesign.mutate()}><Save size={16} /> Save</button>
+          <button type="button" className="button button-primary editor-save-button" disabled={saveDesign.isPending} onClick={() => saveDesign.mutate()}><Save size={16} /> {t("save")}</button>
         </div>
       </div>
 
@@ -305,7 +307,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
       <div className="editor-workspace">
         <section className="editor-controls">
           <div className="editor-control-block">
-            <div className="editor-block-heading"><span>01</span><div><h2>Start with a template</h2><p>Choose a look to build on.</p></div><ChevronDown size={16} /></div>
+            <div className="editor-block-heading"><span>01</span><div><h2>{t("templates")}</h2><p>Choose a look to build on.</p></div><ChevronDown size={16} /></div>
             <div className="template-picker">
               {availableTemplates.map((template) => (
                 <button key={template.key} type="button" className={`template-choice${templateKey === template.key ? " template-choice-selected" : ""}`} onClick={() => chooseTemplate(template)} aria-pressed={templateKey === template.key}>
@@ -318,10 +320,10 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
           </div>
 
           <div className="editor-control-block">
-            <div className="editor-block-heading"><span>02</span><div><h2>Your details</h2><p>Good work starts with your words.</p></div></div>
+            <div className="editor-block-heading"><span>02</span><div><h2>{t("studentDetails")}</h2><p>Good work starts with your words.</p></div></div>
             <div className="editor-form-fields">
               <VoiceTextField id="design-title" label="Project name" value={title} onValueChange={(value) => { setTitle(value); setSavingMessage(""); }} placeholder="Untitled design" />
-              <label className="form-field"><span>Project status</span><select value={status} onChange={(event) => { if (isDesignStatus(event.target.value)) setStatus(event.target.value); }}>{DESIGN_STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+              <label className="form-field"><span>{t("projectStatus")}</span><select value={status} onChange={(event) => { if (isDesignStatus(event.target.value)) setStatus(event.target.value); }}>{DESIGN_STATUSES.map((value) => <option key={value} value={value}>{value === "Pending" ? t("pending") : value === "In Progress" ? t("inProgress") : t("completed")}</option>)}</select></label>
               {type === "poster" && <>
                 <VoiceTextField id="poster-headline" label="Headline" value={content.headline} onValueChange={(value) => updateContent("headline", value)} placeholder="Your big idea" />
                 <VoiceTextField id="poster-subtitle" label="Short description" value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} placeholder="A little more about the event" />
@@ -374,9 +376,9 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
           </div>
 
           <div className="editor-control-block">
-            <div className="editor-block-heading"><span>03</span><div><h2>Colours & type</h2><p>Make the mood feel like yours.</p></div><Palette size={16} /></div>
+            <div className="editor-block-heading"><span>03</span><div><h2>{t("fontStyle")}</h2><p>Make the mood feel like yours.</p></div><Palette size={16} /></div>
             <div className="palette-quick-picks">{COLOR_PALETTES.map((palette) => <button key={palette.name} type="button" title={palette.name} aria-label={`Use ${palette.name} palette`} onClick={() => setContent((current) => ({ ...current, backgroundColor: palette.background, accentColor: palette.accent }))} className="quick-palette"><i style={{ backgroundColor: palette.background }} /><i style={{ backgroundColor: palette.accent }} /><span>{palette.name}</span></button>)}</div>
-            <div className="color-control-row"><label><span>Background</span><input type="color" value={content.backgroundColor} onChange={(event) => updateContent("backgroundColor", event.target.value)} /></label><label><span>Accent</span><input type="color" value={content.accentColor} onChange={(event) => updateContent("accentColor", event.target.value)} /></label><label className="font-select-field"><span>Font style</span><select value={content.fontFamily} onChange={(event) => updateContent("fontFamily", event.target.value)}>{FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}</select></label></div>
+            <div className="color-control-row"><label><span>{t("background")}</span><input type="color" value={content.backgroundColor} onChange={(event) => updateContent("backgroundColor", event.target.value)} /></label><label><span>{t("accent")}</span><input type="color" value={content.accentColor} onChange={(event) => updateContent("accentColor", event.target.value)} /></label><label className="font-select-field"><span>{t("fontStyle")}</span><select value={content.fontFamily} onChange={(event) => updateContent("fontFamily", event.target.value)}>{FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}</select></label></div>
           </div>
 
           <div className="editor-control-block upload-block"><div className="editor-block-heading"><span>04</span><div><h2>Add your own image</h2><p>Private to your account · up to 10 MB</p></div></div>
@@ -387,7 +389,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
         </section>
 
         <section className="editor-preview-column" aria-label="Live preview and downloads">
-          <div className="preview-toolbar"><div><span className="preview-live-dot" /><span>LIVE PREVIEW</span></div><span>{previewFormat}</span></div>
+          <div className="preview-toolbar"><div><span className="preview-live-dot" /><span>{t("preview")}</span></div><span>{previewFormat}</span></div>
           <div className={`canvas-stage canvas-stage-${type}`}>
             <div className="canvas-stage-glow" />
             <div ref={canvasRef} className={`canvas-export-frame canvas-export-${type}`}>

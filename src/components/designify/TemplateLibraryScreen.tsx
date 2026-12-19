@@ -7,6 +7,7 @@ import { useDesignifyUser } from "@/components/designify/AppShell";
 import { DesignCanvas } from "@/components/designify/DesignCanvas";
 import { createInitialContent, DESIGN_TYPES, TEMPLATE_COLOR_FAMILIES, TEMPLATES, formatDesignType, getFavoriteTemplateKeys, getTemplateColorFamily, type DesignTemplate } from "@/lib/designify";
 import { profileQueryOptions, toggleFavoriteTemplate } from "@/lib/designify-data";
+import { useLanguage } from "@/components/designify/LanguageProvider";
 
 export type TemplateLibrarySearch = {
   q: string;
@@ -48,6 +49,7 @@ function previewContent(template: DesignTemplate, compact = false) {
 }
 
 export function TemplateLibraryScreen({ search, onSearchChange }: TemplateLibraryScreenProps) {
+  const { t } = useLanguage();
   const { id: userId } = useDesignifyUser();
   const queryClient = useQueryClient();
   const { data: profile, isLoading, isError } = useQuery(profileQueryOptions(userId));
@@ -108,19 +110,19 @@ export function TemplateLibraryScreen({ search, onSearchChange }: TemplateLibrar
 
   return (
     <div className="workspace-page template-library-page">
-      <div className="page-kicker"><Sparkles size={15} /> THE DESIGN LIBRARY</div>
+      <div className="page-kicker"><Sparkles size={15} /> {t("templateLibrary")}</div>
       <div className="page-heading-row template-library-heading">
-        <div><h1>Find your next look<span>.</span></h1><p>Start with a polished template, then make every detail yours.</p></div>
-        <div className="template-library-heading-actions"><Link to="/my-designs" className="button button-secondary">My designs</Link><Link to="/editor/$type" params={{ type: "poster" }} className="button button-primary">Start from scratch <ArrowRight size={16} /></Link></div>
+        <div><h1>{t("browseTemplates")}<span>.</span></h1><p>Start with a polished template, then make every detail yours.</p></div>
+        <div className="template-library-heading-actions"><Link to="/my-designs" className="button button-secondary">{t("myDesigns")}</Link><Link to="/editor/$type" params={{ type: "poster" }} className="button button-primary">{t("startCreating")} <ArrowRight size={16} /></Link></div>
       </div>
 
       <section className="template-library-tools" aria-label="Search and filter templates">
-        <label className="template-search-field"><Search size={17} /><input aria-label="Search templates" type="search" value={search.q} onChange={(event) => onSearchChange({ q: event.target.value })} placeholder="Search templates, tools, or styles" /></label>
-        <label className="template-filter-field"><span>Design tool</span><select aria-label="Filter by design tool" value={safeType} onChange={(event) => onSearchChange({ type: event.target.value })}><option value="all">All design tools</option>{DESIGN_TYPES.map((entry) => <option key={entry.type} value={entry.type}>{entry.title}</option>)}</select></label>
+        <label className="template-search-field"><Search size={17} /><input aria-label={`${t("search")} ${t("templates")}`} type="search" value={search.q} onChange={(event) => onSearchChange({ q: event.target.value })} placeholder={`${t("search")} ${t("templates")}`} /></label>
+        <label className="template-filter-field"><span>{t("allTools")}</span><select aria-label={`${t("category")} ${t("templates")}`} value={safeType} onChange={(event) => onSearchChange({ type: event.target.value })}><option value="all">{t("allTools")}</option>{DESIGN_TYPES.map((entry) => <option key={entry.type} value={entry.type}>{entry.title}</option>)}</select></label>
         <label className="template-filter-field"><span>Collection</span><select aria-label="Filter by collection" value={safeCollection} onChange={(event) => onSearchChange({ collection: event.target.value })}><option value="all">All collections</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
         <label className="template-filter-field"><span>Access</span><select aria-label="Filter by access" value={safeTier} onChange={(event) => onSearchChange({ tier: event.target.value })}><option value="all">Free &amp; premium</option><option value="free">Free templates</option><option value="premium">Premium templates</option></select></label>
         <label className="template-filter-field"><span>Colour</span><select aria-label="Filter by colour" value={safeColor} onChange={(event) => onSearchChange({ color: event.target.value })}><option value="all">All colours</option>{TEMPLATE_COLOR_FAMILIES.map((family) => <option key={family} value={family}>{family}</option>)}</select></label>
-        <button type="button" className={`template-saved-filter${showSavedOnly ? " template-saved-filter-active" : ""}`} aria-pressed={showSavedOnly} onClick={() => onSearchChange({ saved: showSavedOnly ? "all" : "saved" })}><BookmarkCheck size={15} /> Saved <span>{favorites.size}</span></button>
+        <button type="button" className={`template-saved-filter${showSavedOnly ? " template-saved-filter-active" : ""}`} aria-pressed={showSavedOnly} onClick={() => onSearchChange({ saved: showSavedOnly ? "all" : "saved" })}><BookmarkCheck size={15} /> {t("saved")} <span>{favorites.size}</span></button>
       </section>
 
       <div className="template-library-summary"><span>{filteredTemplates.length} {filteredTemplates.length === 1 ? "template" : "templates"}</span><span>{TEMPLATES.length} ready-to-edit designs · 20 or more in every design tool</span></div>
@@ -139,13 +141,13 @@ export function TemplateLibraryScreen({ search, onSearchChange }: TemplateLibrar
                 <div className="template-card-art" style={{ backgroundColor: template.background }}>
                   <DesignCanvas type={template.type} template={template} content={content} className="template-gallery-preview-canvas template-gallery-compact-canvas" />
                   {template.isPremium && <span className="template-premium-badge template-gallery-premium">Premium</span>}
-                  <button type="button" className="template-preview-action" aria-label={`Preview ${template.name} template`} onClick={() => setPreviewTemplate(template)}><Eye size={15} /> Preview</button>
+                  <button type="button" className="template-preview-action" aria-label={`${t("preview")}: ${template.name}`} onClick={() => setPreviewTemplate(template)}><Eye size={15} /> {t("preview")}</button>
                 </div>
                 <div className="template-card-copy"><span>{tool?.shortTitle ?? "Design"} <i /> {template.category} <i /> {getTemplateColorFamily(template)}</span><h2>{template.name}</h2><p>{template.description}</p></div>
                 <div className="template-card-actions"><button type="button" className={`template-favorite-button${isSaved ? " template-favorite-active" : ""}`} aria-label={isSaved ? `Remove ${template.name} from saved templates` : `Save ${template.name} template`} disabled={favoriteMutation.isPending} onClick={() => { setFavoriteError(""); favoriteMutation.mutate(template.key); }}>
-                  {isSaved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}{isSaved ? "Saved" : "Save template"}
-                </button><button type="button" className="template-share-button" aria-label={`Share ${template.name} template`} onClick={() => void shareTemplate(template.key, template.type, template.name)}><Share2 size={15} /><span>Share</span></button></div>
-                <Link to="/editor/$type" params={{ type: template.type }} search={{ template: template.key }} className="template-use-link">Use this template <ArrowRight size={14} /></Link>
+                  {isSaved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}{isSaved ? t("saved") : t("save")}
+                </button><button type="button" className="template-share-button" aria-label={`${t("share")}: ${template.name}`} onClick={() => void shareTemplate(template.key, template.type, template.name)}><Share2 size={15} /><span>{t("share")}</span></button></div>
+                <Link to="/editor/$type" params={{ type: template.type }} search={{ template: template.key }} className="template-use-link">{t("useDesign")} <ArrowRight size={14} /></Link>
               </article>
             );
           })}
@@ -156,7 +158,7 @@ export function TemplateLibraryScreen({ search, onSearchChange }: TemplateLibrar
           <section className="template-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="template-preview-title" onKeyDown={(event) => { if (event.key === "Escape") setPreviewTemplate(null); }}>
             <div className="template-preview-dialog-head"><div><span className="section-overline">{formatDesignType(previewTemplate.type)} · {getTemplateColorFamily(previewTemplate)}</span><h2 id="template-preview-title">{previewTemplate.name}</h2><p>{previewTemplate.description}</p></div><button type="button" className="icon-button" aria-label="Close preview" onClick={() => setPreviewTemplate(null)}><X size={18} /></button></div>
             <div className="template-preview-dialog-art" style={{ backgroundColor: previewTemplate.background }}><DesignCanvas type={previewTemplate.type} template={previewTemplate} content={previewContent(previewTemplate)} className="template-gallery-preview-canvas" /></div>
-            <div className="template-preview-dialog-actions"><button type="button" className="button button-secondary" onClick={() => setPreviewTemplate(null)}>Keep browsing</button><Link to="/editor/$type" params={{ type: previewTemplate.type }} search={{ template: previewTemplate.key }} className="button button-primary">Use this template <ArrowRight size={15} /></Link></div>
+            <div className="template-preview-dialog-actions"><button type="button" className="button button-secondary" onClick={() => setPreviewTemplate(null)}>{t("browseTemplates")}</button><Link to="/editor/$type" params={{ type: previewTemplate.type }} search={{ template: previewTemplate.key }} className="button button-primary">{t("useDesign")} <ArrowRight size={15} /></Link></div>
           </section>
         </div>
       )}

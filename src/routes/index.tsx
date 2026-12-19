@@ -8,6 +8,7 @@ import {
   Presentation,
   Sparkles,
 } from "lucide-react";
+import { LanguageSelector, useLanguage } from "@/components/designify/LanguageProvider";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { t } = useLanguage();
   const services = [
     { icon: LayoutTemplate, label: "Posters", color: "lavender" },
     { icon: Presentation, label: "Presentations", color: "blue" },
@@ -38,24 +40,25 @@ function Index() {
           DESIGNIFY<span>.</span>
         </Link>
         <nav className="landing-links" aria-label="Main navigation">
-          <a href="#studio">The studio</a>
-          <a href="#how-it-works">How it works</a>
+          <a href="#studio">{t("theStudio")}</a>
+          <a href="#how-it-works">{t("howItWorks")}</a>
         </nav>
         <div className="landing-actions">
-          <Link to="/auth" className="text-link">Log in</Link>
-          <Link to="/auth" className="button button-primary button-small">Sign up <ArrowUpRight size={15} /></Link>
+          <LanguageSelector id="landing-language" className="landing-language-picker" />
+          <Link to="/auth" className="text-link">{t("login")}</Link>
+          <Link to="/auth" className="button button-primary button-small">{t("signup")} <ArrowUpRight size={15} /></Link>
         </div>
       </header>
 
       <section className="landing-hero shell-width">
         <div className="hero-copy">
-          <div className="eyebrow"><Sparkles size={14} /> YOUR STUDENT CREATIVE STUDIO</div>
-          <h1>Make your ideas<br /><span>into designs.</span></h1>
+          <div className="eyebrow"><Sparkles size={14} /> {t("creativeSpace")}</div>
+          <h1>{t("whatMakingToday")}</h1>
           <p className="hero-tagline">Make Your Ideas Into Designs</p>
-          <p className="hero-description">Everything you need to bring a big idea to life — from the first class project to your next big opportunity.</p>
+          <p className="hero-description">{t("welcomeDescription")}</p>
           <div className="hero-actions">
-            <Link to="/auth" className="button button-primary">Get started <ArrowRight size={17} /></Link>
-            <a href="#studio" className="button button-secondary">Explore the studio</a>
+            <Link to="/auth" className="button button-primary">{t("startCreating")} <ArrowRight size={17} /></Link>
+            <a href="#studio" className="button button-secondary">{t("exploreStudio")}</a>
           </div>
           <div className="hero-footnote"><span className="footnote-spark">✳</span> Thoughtfully made for student life</div>
         </div>

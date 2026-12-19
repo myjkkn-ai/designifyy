@@ -1,5 +1,6 @@
 import type { Tables } from "@/integrations/supabase/types";
 import type { Json } from "@/integrations/supabase/types";
+import { isDesignifyLanguage, type DesignifyLanguage } from "@/lib/designify-i18n";
 
 export type DesignType =
   | "poster"
@@ -719,6 +720,20 @@ function asRecord(value: Json): Record<string, Json | undefined> {
 export function getFavoriteTemplateKeys(preferences: Json): string[] {
   const saved = asRecord(preferences)["favorite_template_keys"];
   return Array.isArray(saved) ? saved.filter((key): key is string => typeof key === "string") : [];
+}
+
+export function getPreferredLanguage(preferences: Json): DesignifyLanguage | null {
+  const language = asRecord(preferences)["language"];
+  return isDesignifyLanguage(language) ? language : null;
+}
+
+export function withPreferredLanguage(preferences: Json, language: DesignifyLanguage): NonNullable<Json> {
+  const next: Record<string, Json> = {};
+  for (const [key, value] of Object.entries(asRecord(preferences))) {
+    if (value !== undefined) next[key] = value;
+  }
+  next["language"] = language;
+  return next;
 }
 
 export function withFavoriteTemplateKeys(preferences: Json, keys: string[]): NonNullable<Json> {

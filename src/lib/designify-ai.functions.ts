@@ -4,17 +4,25 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { designAdviceSchema } from "./designify-ai";
+import { getAssistantLanguageName, isDesignifyLanguage } from "./designify-i18n";
 
 export const getDesignAdvice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ brief: z.string().trim().min(8).max(1000), category: z.string().trim().min(1).max(80) }).parse(input))
+  .inputValidator((input) => z.object({
+    brief: z.string().trim().min(8).max(1000),
+    category: z.string().trim().min(1).max(80),
+    language: z.custom<import("./designify-i18n").DesignifyLanguage>(isDesignifyLanguage),
+  }).parse(input))
   .handler(async ({ data }) => {
     try {
+      const responseLanguage = getAssistantLanguageName(data.language);
       const stream = await streamResponse({
         model: "openai/gpt-6-astra",
-        instructions:
-          "You are Designify’s student creative assistant. Give practical advice tailored to the selected design category. Return JSON only with a memorable title, a ready-to-use caption, a font from DM Sans, Manrope, Georgia, Arial, or Trebuchet MS, 3–6 palette entries formatted as a short color name followed by a six-digit hex value (for example, Forest green #145A32), a suitable template, a clear layout, and concise next steps.",
-        input: [{ role: "user", content: `Selected category: ${data.category}\nDesign brief: ${data.brief}` }],
+        instructions: "You are Designify’s student creative assistant. Give practical, student-friendly advice tailored to the selected design category.",
+        input: [{
+          role: "user",
+          content: `Selected category: ${data.category}\nDesign brief: ${data.brief}\nRespond in ${responseLanguage}. Return a structured design direction with a memorable concept, ready-to-use title and caption, one font chosen from DM Sans, Manrope, Georgia, Arial, or Trebuchet MS, 3–6 short palette names each followed by a six-digit hex code, a suitable template, a clear layout, and concise next steps. Write every user-facing text value in ${responseLanguage}; keep font family names and hexadecimal codes unchanged.`,
+        }],
         reasoning: { effort: "low" },
         text: {
           format: {

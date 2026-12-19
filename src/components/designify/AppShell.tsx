@@ -1,4 +1,4 @@
-import { useState, createContext, useContext, type ReactNode } from "react";
+import { useEffect, useState, createContext, useContext, type ReactNode } from "react";
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -16,11 +16,14 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/components/designify/LanguageProvider";
+import { isDesignifyLanguage, type DesignifyMessage } from "@/lib/designify-i18n";
 
 export type DesignifyUser = {
   id: string;
   email: string;
   displayName: string;
+  language: string;
 };
 
 const DesignifyUserContext = createContext<DesignifyUser | null>(null);
@@ -32,11 +35,11 @@ export function useDesignifyUser() {
 }
 
 const navigation = [
-  { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { to: "/my-designs", label: "My designs", icon: FolderOpen },
-  { to: "/templates", label: "Template library", icon: BookOpenCheck },
-  { to: "/assistant", label: "AI assistant", icon: Sparkles },
-  { to: "/profile", label: "Student profile", icon: UserRound },
+  { to: "/dashboard", label: "overview", icon: LayoutDashboard },
+  { to: "/my-designs", label: "myDesigns", icon: FolderOpen },
+  { to: "/templates", label: "templateLibrary", icon: BookOpenCheck },
+  { to: "/assistant", label: "aiAssistant", icon: Sparkles },
+  { to: "/profile", label: "studentProfile", icon: UserRound },
 ] as const;
 
 export function AppShell({ user, children }: { user: DesignifyUser; children?: ReactNode }) {
@@ -44,6 +47,11 @@ export function AppShell({ user, children }: { user: DesignifyUser; children?: R
   const [signOutMessage, setSignOutMessage] = useState("");
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { t, setLanguage } = useLanguage();
+
+  useEffect(() => {
+    if (isDesignifyLanguage(user.language)) setLanguage(user.language);
+  }, [setLanguage, user.language]);
 
   async function handleSignOut() {
     setSignOutMessage("");
@@ -51,7 +59,7 @@ export function AppShell({ user, children }: { user: DesignifyUser; children?: R
     queryClient.clear();
     const { error } = await supabase.auth.signOut();
     if (error) {
-      setSignOutMessage("We couldn't sign you out just now. Please try again.");
+      setSignOutMessage(t("authRequestFailed"));
       return;
     }
     await navigate({ to: "/", replace: true });
@@ -69,7 +77,7 @@ export function AppShell({ user, children }: { user: DesignifyUser; children?: R
       <div className="workspace-shell">
         <aside className="workspace-sidebar">
           <Link to="/dashboard" className="brand-wordmark workspace-brand">DESIGNIFY<span>.</span></Link>
-          <p className="sidebar-caption">YOUR CREATIVE SPACE</p>
+          <p className="sidebar-caption">{t("creativeSpace")}</p>
           <nav className="workspace-nav" aria-label="Workspace navigation">
             {navigation.map(({ to, label, icon: Icon }) => (
               <Link
@@ -79,22 +87,22 @@ export function AppShell({ user, children }: { user: DesignifyUser; children?: R
                 activeProps={{ className: "workspace-nav-link workspace-nav-active" }}
               >
                 <Icon size={18} strokeWidth={1.8} />
-                <span>{label}</span>
+                <span>{t(label as DesignifyMessage)}</span>
               </Link>
             ))}
           </nav>
           <div className="sidebar-create-card">
             <span className="create-card-spark"><Sparkles size={17} /></span>
-            <strong>Got a new idea?</strong>
-            <p>Start with a canvas and make it yours.</p>
+            <strong>{t("gotNewIdea")}</strong>
+            <p>{t("canvasDescription")}</p>
             <Link to="/editor/$type" params={{ type: "poster" }} className="sidebar-create-link">
-              Create something <ArrowRight size={15} />
+              {t("createSomething")} <ArrowRight size={15} />
             </Link>
           </div>
           <div className="sidebar-account">
             <div className="user-avatar">{initials || "S"}</div>
             <div className="sidebar-account-copy"><strong>{user.displayName || "Student"}</strong><span>{user.email}</span></div>
-            <button className="icon-button signout-button" type="button" aria-label="Sign out" onClick={handleSignOut}>
+            <button className="icon-button signout-button" type="button" aria-label={t("signOut")} onClick={handleSignOut}>
               <LogOut size={17} />
             </button>
           </div>
@@ -104,7 +112,7 @@ export function AppShell({ user, children }: { user: DesignifyUser; children?: R
         <div className="workspace-main-column">
           <header className="workspace-mobile-header">
             <Link to="/dashboard" className="brand-wordmark">DESIGNIFY<span>.</span></Link>
-            <button className="icon-button mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? "Close menu" : "Open menu"} onClick={() => setMobileMenuOpen((open) => !open)}>
+            <button className="icon-button mobile-menu-toggle" type="button" aria-label={mobileMenuOpen ? t("closeMenu") : t("openMenu")} onClick={() => setMobileMenuOpen((open) => !open)}>
               {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </header>
@@ -112,19 +120,19 @@ export function AppShell({ user, children }: { user: DesignifyUser; children?: R
             <nav className="mobile-menu" aria-label="Mobile workspace navigation">
               {navigation.map(({ to, label, icon: Icon }) => (
                 <Link key={to} to={to} onClick={() => setMobileMenuOpen(false)} className="workspace-nav-link">
-                  <Icon size={18} /> <span>{label}</span>
+                  <Icon size={18} /> <span>{t(label as DesignifyMessage)}</span>
                 </Link>
               ))}
-              <button type="button" className="workspace-nav-link mobile-signout" onClick={handleSignOut}><LogOut size={18} /><span>Sign out</span></button>
+              <button type="button" className="workspace-nav-link mobile-signout" onClick={handleSignOut}><LogOut size={18} /><span>{t("signOut")}</span></button>
             </nav>
           )}
           <main className="workspace-main">{children ?? <Outlet />}</main>
           <nav className="workspace-bottom-nav" aria-label="Quick navigation">
-            <Link to="/dashboard" activeProps={{ className: "bottom-nav-link bottom-nav-active" }} className="bottom-nav-link"><LayoutDashboard size={19} /><span>Home</span></Link>
-            <Link to="/my-designs" activeProps={{ className: "bottom-nav-link bottom-nav-active" }} className="bottom-nav-link"><FolderOpen size={19} /><span>Designs</span></Link>
-            <Link to="/editor/$type" params={{ type: "poster" }} className="bottom-nav-create" aria-label="Create a design"><span><FileImage size={21} /></span></Link>
-            <Link to="/assistant" activeProps={{ className: "bottom-nav-link bottom-nav-active" }} className="bottom-nav-link"><Sparkles size={19} /><span>Ideas</span></Link>
-            <Link to="/profile" activeProps={{ className: "bottom-nav-link bottom-nav-active" }} className="bottom-nav-link"><UserRound size={19} /><span>Profile</span></Link>
+            <Link to="/dashboard" activeProps={{ className: "bottom-nav-link bottom-nav-active" }} className="bottom-nav-link"><LayoutDashboard size={19} /><span>{t("home")}</span></Link>
+            <Link to="/my-designs" activeProps={{ className: "bottom-nav-link bottom-nav-active" }} className="bottom-nav-link"><FolderOpen size={19} /><span>{t("designs")}</span></Link>
+            <Link to="/editor/$type" params={{ type: "poster" }} className="bottom-nav-create" aria-label={t("createSomething")}><span><FileImage size={21} /></span></Link>
+            <Link to="/assistant" activeProps={{ className: "bottom-nav-link bottom-nav-active" }} className="bottom-nav-link"><Sparkles size={19} /><span>{t("ideas")}</span></Link>
+            <Link to="/profile" activeProps={{ className: "bottom-nav-link bottom-nav-active" }} className="bottom-nav-link"><UserRound size={19} /><span>{t("profile")}</span></Link>
           </nav>
         </div>
       </div>

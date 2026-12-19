@@ -1,7 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
-import { getFavoriteTemplateKeys, withFavoriteTemplateKeys, type DesignActivityRow, type DesignRow, type DesignStatus, type ProfileRow } from "@/lib/designify";
+import { getFavoriteTemplateKeys, withFavoriteTemplateKeys, withPreferredLanguage, type DesignActivityRow, type DesignRow, type DesignStatus, type ProfileRow } from "@/lib/designify";
+import type { DesignifyLanguage } from "@/lib/designify-i18n";
 import type { Json } from "@/integrations/supabase/types";
 
 export const profileQueryOptions = (userId: string) =>
@@ -70,6 +71,26 @@ export async function toggleFavoriteTemplate(userId: string, templateKey: string
     .eq("user_id", userId);
   if (updateError) throw updateError;
   return next;
+}
+
+export async function savePreferredLanguage(userId: string, language: DesignifyLanguage) {
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("preferences")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!profile) throw new Error("Your student profile could not be found.");
+
+  const preferences = withPreferredLanguage(profile.preferences, language);
+  const { data, error: updateError } = await supabase
+    .from("profiles")
+    .update({ preferences })
+    .eq("user_id", userId)
+    .select("*")
+    .single();
+  if (updateError) throw updateError;
+  return data;
 }
 
 async function countDesigns(userId: string, status?: DesignStatus) {

@@ -1,5 +1,6 @@
 # Roadmap
 
+- Current: finish translating all remaining detailed screen copy, editor field labels, voice controls, and error states for all 15 languages; review localized copy before claiming full translation accuracy.
 - Current: verify a real browser microphone recording reaches speech-to-text and returns an editable transcript.
 - Add honest popular/trending/recent discovery based on real platform activity, plus stronger canvas element controls.
 - Add JPG export and image-quality choices alongside the existing PNG, PDF, and presentation exports.

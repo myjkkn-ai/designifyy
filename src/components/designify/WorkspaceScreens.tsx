@@ -38,6 +38,8 @@ import {
 } from "@/lib/designify";
 import { designActivityQueryOptions, designStatsQueryOptions, designsQueryOptions, profileQueryOptions, recordDesignActivity } from "@/lib/designify-data";
 import { supabase } from "@/integrations/supabase/client";
+import { LanguageSelector, useLanguage } from "@/components/designify/LanguageProvider";
+import { savePreferredLanguage } from "@/lib/designify-data";
 
 const serviceIcons = {
   poster: FileImage,
@@ -128,6 +130,7 @@ function MiniDesign({ design, compact = false }: { design: DesignRow; compact?: 
 }
 
 export function DashboardScreen() {
+  const { t } = useLanguage();
   const { id: userId, displayName } = useDesignifyUser();
   const { data: profile } = useQuery(profileQueryOptions(userId));
   const { data: designs = [], isLoading, isError } = useQuery(designsQueryOptions(userId));
@@ -151,10 +154,10 @@ export function DashboardScreen() {
     <div className="workspace-page dashboard-page">
       <section className="dashboard-welcome">
         <div className="welcome-copy">
-          <div className="eyebrow"><Sparkles size={14} /> YOUR CREATIVE SPACE</div>
-          <h1>Good ideas look<br /><span>good on you, {firstName}.</span></h1>
-          <p>Pick a project, find your flow, and make something you’ll love to share.</p>
-          <Link to="/editor/$type" params={{ type: "poster" }} className="button button-primary">Start creating <ArrowRight size={17} /></Link>
+          <div className="eyebrow"><Sparkles size={14} /> {t("creativeSpace")}</div>
+          <h1>{t("whatMakingToday")}<br /><span>{firstName}.</span></h1>
+          <p>{t("welcomeDescription")}</p>
+          <Link to="/editor/$type" params={{ type: "poster" }} className="button button-primary">{t("startCreating")} <ArrowRight size={17} /></Link>
         </div>
         <div className="welcome-art" aria-hidden="true">
           <div className="welcome-note welcome-note-back"><span>MAKE ROOM</span><strong>FOR<br />GOOD<br /><em>IDEAS</em></strong><i>✳</i></div>
@@ -170,8 +173,8 @@ export function DashboardScreen() {
 
       <section className="workspace-section">
         <div className="section-title-row">
-          <div><span className="section-overline">PICK YOUR PROJECT</span><h2>What are we making today?</h2></div>
-          <div className="dashboard-tool-actions"><span className="quiet-count">{DESIGN_TYPES.length.toString().padStart(2, "0")} CREATIVE TOOLS</span><Link to="/templates" className="text-link">Browse templates <ArrowRight size={14} /></Link></div>
+          <div><span className="section-overline">{t("pickProject")}</span><h2>{t("whatMakingToday")}</h2></div>
+          <div className="dashboard-tool-actions"><span className="quiet-count">{DESIGN_TYPES.length.toString().padStart(2, "0")} {t("allTools")}</span><Link to="/templates" className="text-link">{t("browseTemplates")} <ArrowRight size={14} /></Link></div>
         </div>
         <div className="tool-grid">
           {DESIGN_TYPES.map((service, index) => {
@@ -192,8 +195,8 @@ export function DashboardScreen() {
       <section className="workspace-section dashboard-bottom-grid">
         <div className="recent-panel">
           <div className="section-title-row compact-title-row">
-            <div><span className="section-overline">PICK UP WHERE YOU LEFT OFF</span><h2>Your recent work</h2></div>
-            <Link to="/my-designs" className="text-link">See all <ArrowRight size={15} /></Link>
+            <div><span className="section-overline">{t("recentWork")}</span><h2>{t("recentWork")}</h2></div>
+            <Link to="/my-designs" className="text-link">{t("seeAll")} <ArrowRight size={15} /></Link>
           </div>
           {isLoading ? <div className="inline-loading"><LoaderCircle size={18} className="spin" /> Loading your designs…</div> : isError ? <p className="inline-error">Your saved designs couldn't be loaded. Refresh and try again.</p> : recentDesigns.length > 0 ? (
             <div className="recent-design-grid">
@@ -229,6 +232,7 @@ export function DashboardScreen() {
 }
 
 export function MyDesignsScreen() {
+  const { t } = useLanguage();
   const { id: userId } = useDesignifyUser();
   const queryClient = useQueryClient();
   const { data: designs = [], isLoading, isError } = useQuery(designsQueryOptions(userId));
@@ -290,9 +294,9 @@ export function MyDesignsScreen() {
 
   return (
     <div className="workspace-page library-page">
-      <div className="page-kicker"><FolderOpen size={15} /> YOUR CREATIVE ARCHIVE</div>
-      <div className="page-heading-row"><div><h1>My designs<span>.</span></h1><p>All your saved ideas, ready to keep growing.</p></div><Link to="/editor/$type" params={{ type: "poster" }} className="button button-primary"><span className="button-plus">+</span> New design</Link></div>
-      <div className="library-toolbar"><span>{designs.length.toString().padStart(2, "0")} SAVED {designs.length === 1 ? "PROJECT" : "PROJECTS"}</span><span className="library-toolbar-note"><Palette size={14} /> Your work is private to your account</span></div>
+      <div className="page-kicker"><FolderOpen size={15} /> {t("myDesigns")}</div>
+      <div className="page-heading-row"><div><h1>{t("myDesigns")}<span>.</span></h1><p>{t("privateAccount")}</p></div><Link to="/editor/$type" params={{ type: "poster" }} className="button button-primary"><span className="button-plus">+</span> {t("newDesign")}</Link></div>
+      <div className="library-toolbar"><span>{designs.length.toString().padStart(2, "0")} {t("projects")}</span><span className="library-toolbar-note"><Palette size={14} /> {t("privateAccount")}</span></div>
       {deleteError && <p className="inline-error" role="alert">{deleteError}</p>}
       {actionError && <p className="inline-error" role="alert">{actionError}</p>}
       {actionMessage && <p className="project-action-message" role="status">{actionMessage}</p>}
@@ -322,10 +326,12 @@ type StudentProfileForm = { display_name: string; college_name: string; departme
 
 export function ProfileScreen() {
   const { id: userId, email } = useDesignifyUser();
+  const { language, t } = useLanguage();
   const queryClient = useQueryClient();
   const { data: profile, isLoading } = useQuery(profileQueryOptions(userId));
   const [form, setForm] = useState<StudentProfileForm>({ display_name: "", college_name: "", department: "", register_number: "" });
   const [saveMessage, setSaveMessage] = useState("");
+  const [languageMessage, setLanguageMessage] = useState("");
 
   useEffect(() => {
     if (!profile) return;
@@ -350,6 +356,15 @@ export function ProfileScreen() {
     onError: () => setSaveMessage("We couldn't save your changes. Please try again."),
   });
 
+  const saveLanguage = useMutation({
+    mutationFn: (nextLanguage: typeof language) => savePreferredLanguage(userId, nextLanguage),
+    onSuccess: async (data) => {
+      queryClient.setQueryData(profileQueryOptions(userId).queryKey, data);
+      setLanguageMessage(t("languageSaved"));
+    },
+    onError: () => setLanguageMessage(t("languageSaveError")),
+  });
+
   function updateField(field: keyof StudentProfileForm, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
     setSaveMessage("");
@@ -359,18 +374,23 @@ export function ProfileScreen() {
 
   return (
     <div className="workspace-page profile-page">
-      <div className="page-kicker"><GraduationCap size={16} /> ABOUT YOU</div>
-      <div className="page-heading-row"><div><h1>Student profile<span>.</span></h1><p>Your details make new designs quicker to start.</p></div><div className="profile-avatar-large">{form.display_name.trim().charAt(0).toUpperCase() || "S"}</div></div>
+      <div className="page-kicker"><GraduationCap size={16} /> {t("aboutYou")}</div>
+      <div className="page-heading-row"><div><h1>{t("studentProfile")}<span>.</span></h1><p>Your details make new designs quicker to start.</p></div><div className="profile-avatar-large">{form.display_name.trim().charAt(0).toUpperCase() || "S"}</div></div>
+      <section className="profile-language-card" aria-labelledby="profile-language-heading">
+        <div className="profile-language-copy"><span className="section-overline">{t("settings")}</span><h2 id="profile-language-heading">{t("language")}</h2><p>{t("languageSettingsHint")}</p></div>
+        <LanguageSelector id="profile-language" onChange={(nextLanguage) => { setLanguageMessage(""); saveLanguage.mutate(nextLanguage); }} />
+        <p className={languageMessage.startsWith("We couldn't") ? "inline-error" : "profile-saved-message"} role={languageMessage.startsWith("We couldn't") ? "alert" : "status"}>{saveLanguage.isPending ? t("saving") : languageMessage}</p>
+      </section>
       <form className="profile-form-card" onSubmit={(event) => { event.preventDefault(); setSaveMessage(""); saveProfile.mutate(); }}>
-        <div className="profile-form-intro"><span className="section-overline">YOUR DETAILS</span><h2>A little context goes a long way.</h2><p>We’ll remember these details for your next resume or assignment cover.</p></div>
+        <div className="profile-form-intro"><span className="section-overline">{t("studentDetails")}</span><h2>{t("profileIntro")}</h2><p>{t("profileDescription")}</p></div>
         <div className="profile-form-grid">
-          <label className="form-field"><span>Display name</span><input value={form.display_name} onChange={(event) => updateField("display_name", event.target.value)} placeholder="Your name" required /></label>
-          <label className="form-field"><span>Email address</span><input value={email} readOnly aria-readonly="true" /></label>
-          <label className="form-field"><span>College or university</span><input value={form.college_name} onChange={(event) => updateField("college_name", event.target.value)} placeholder="Your college" /></label>
-          <label className="form-field"><span>Department</span><input value={form.department} onChange={(event) => updateField("department", event.target.value)} placeholder="e.g. Computer Science" /></label>
-          <label className="form-field profile-register-field"><span>Register number</span><input value={form.register_number} onChange={(event) => updateField("register_number", event.target.value)} placeholder="Your student number" /></label>
+          <label className="form-field"><span>{t("displayName")}</span><input value={form.display_name} onChange={(event) => updateField("display_name", event.target.value)} placeholder={t("yourName")} required /></label>
+          <label className="form-field"><span>{t("emailAddress")}</span><input value={email} readOnly aria-readonly="true" /></label>
+          <label className="form-field"><span>{t("college")}</span><input value={form.college_name} onChange={(event) => updateField("college_name", event.target.value)} placeholder={t("college")} /></label>
+          <label className="form-field"><span>{t("department")}</span><input value={form.department} onChange={(event) => updateField("department", event.target.value)} placeholder={t("department")} /></label>
+          <label className="form-field profile-register-field"><span>{t("registerNumber")}</span><input value={form.register_number} onChange={(event) => updateField("register_number", event.target.value)} placeholder={t("registerNumber")} /></label>
         </div>
-        <div className="profile-form-footer"><p className={saveMessage.startsWith("We couldn't") ? "inline-error" : "profile-saved-message"} role={saveMessage.startsWith("We couldn't") ? "alert" : "status"}>{saveMessage}</p><button type="submit" className="button button-primary" disabled={saveProfile.isPending}>{saveProfile.isPending ? "Saving…" : "Save profile"}{!saveProfile.isPending && <Check size={16} />}</button></div>
+        <div className="profile-form-footer"><p className={saveMessage.startsWith("We couldn't") ? "inline-error" : "profile-saved-message"} role={saveMessage.startsWith("We couldn't") ? "alert" : "status"}>{saveMessage}</p><button type="submit" className="button button-primary" disabled={saveProfile.isPending}>{saveProfile.isPending ? t("saving") : t("saveProfile")}{!saveProfile.isPending && <Check size={16} />}</button></div>
       </form>
       <div className="profile-private-note"><span><Check size={15} /></span><div><strong>Your profile is just for you.</strong><p>Only your signed-in account can view or change these details.</p></div></div>
     </div>
