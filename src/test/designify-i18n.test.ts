@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { getPreferredLanguage, getFavoriteTemplateKeys, withPreferredLanguage } from "@/lib/designify";
-import { DESIGNIFY_LANGUAGES, getAssistantLanguageName, isDesignifyLanguage, translate } from "@/lib/designify-i18n";
+import { DESIGNIFY_LANGUAGES, getAssistantLanguageName, isDesignifyLanguage, translate, type DesignifyMessage } from "@/lib/designify-i18n";
 import type { Json } from "@/integrations/supabase/types";
+
+const localizedUiMessages: DesignifyMessage[] = [
+  "voiceSpeak", "voiceClose", "voiceInput", "voiceDialogDescription", "voiceStart", "voiceRecordAgain", "voicePause", "voiceResume", "voiceStop", "voiceReplay", "voiceReplayAgain", "voiceTranscribeAgain", "voiceTranscribing", "voiceEditTranscript", "voiceUseText", "voiceConverting", "voicePrivacyHint", "voiceErrorShort", "voiceErrorLarge", "voiceErrorUnsupported", "voiceErrorPermission", "voiceErrorRecord", "voiceErrorPlayback", "voiceErrorGeneric", "voiceErrorNoWords", "voiceErrorCredits", "voiceErrorBusy",
+  "fieldProjectName", "fieldUntitledDesign", "fieldHeadline", "fieldShortDescription", "fieldDetails", "fieldBigIdea", "fieldEventDetails", "fieldEventCategory", "fieldPresentationTitle", "fieldSubtitle", "fieldShortTopic", "fieldYourSlides", "fieldAddSlide", "fieldNewSlide", "fieldAudiencePoint", "fieldSlideTitle", "fieldSlideDetails", "fieldRoleHeadline", "fieldExperienceProjects", "fieldSubjectProjectTitle", "fieldSubmissionDate", "fieldProjectType", "fieldCollectionLabel", "fieldCollegeOrganization", "fieldDate", "fieldName", "fieldRoleTitle", "fieldEducation", "fieldSkills",
+  "assistantIntro", "assistantCategoryStart", "assistantChooseDirection", "assistantCollectionCount", "assistantGalleryEyebrow", "assistantFreePremium", "assistantNoMatches", "assistantNoFavorites", "assistantFavoriteHint", "assistantSearchAnother", "assistantCustomIdea", "assistantPerkTitleCaption", "assistantPerkPalette", "assistantPerkLayout", "assistantGenerator", "assistantPromptExample", "assistantPromptCount", "assistantError", "assistantDirection", "assistantNewIdea", "assistantTitleCaption", "assistantSuggestedTitle", "assistantCaption", "assistantPalette", "assistantPaletteAdvice", "assistantTemplateDirection", "assistantFont", "assistantTryNext", "assistantReadyCta", "assistantOpenDesign",
+];
 
 describe("Designify language preferences", () => {
   it("offers all 15 requested language choices with a localized language prompt", () => {
@@ -15,6 +21,17 @@ describe("Designify language preferences", () => {
       }
       expect(getAssistantLanguageName(language.code)).toBe(language.name);
     }
+  });
+
+  it("provides non-empty editor, assistant, and voice copy in every supported language", () => {
+    for (const language of DESIGNIFY_LANGUAGES) {
+      for (const message of localizedUiMessages) {
+        expect(translate(language.code, message), `${language.code}:${message}`).not.toBe("");
+      }
+    }
+    expect(translate("ta", "voiceStart")).not.toBe(translate("en", "voiceStart"));
+    expect(translate("ar", "assistantIntro")).not.toBe(translate("en", "assistantIntro"));
+    expect(translate("ja", "fieldProjectName")).not.toBe(translate("en", "fieldProjectName"));
   });
 
   it("stores the preferred language without replacing other saved profile preferences", () => {

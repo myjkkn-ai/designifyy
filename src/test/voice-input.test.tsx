@@ -7,6 +7,7 @@ vi.mock("@tanstack/react-start", () => ({ useServerFn: (serverFn: unknown) => se
 vi.mock("@/lib/designify-voice.functions", () => ({ transcribeVoiceInstruction: mockTranscribe }));
 
 import { VoiceInput } from "@/components/designify/VoiceInput";
+import { LanguageProvider } from "@/components/designify/LanguageProvider";
 
 class FakeMediaRecorder {
   static isTypeSupported() { return false; }
@@ -50,9 +51,9 @@ describe("voice input", () => {
 
   it("records, pauses, resumes, transcribes, replays, edits, and applies the transcript", async () => {
     const onApply = vi.fn();
-    render(<VoiceInput label="Poster headline" onApply={onApply} />);
+    render(<LanguageProvider><VoiceInput label="Poster headline" onApply={onApply} /></LanguageProvider>);
 
-    fireEvent.click(screen.getByRole("button", { name: "Open voice input for Poster headline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Speak — Poster headline" }));
     fireEvent.click(screen.getByRole("button", { name: "Start recording" }));
     await screen.findByRole("button", { name: "Pause" });
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));

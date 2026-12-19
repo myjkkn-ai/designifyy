@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { designAdviceSchema } from "./designify-ai";
-import { getAssistantLanguageName, isDesignifyLanguage } from "./designify-i18n";
+import { getAssistantLanguageName, isDesignifyLanguage, translate } from "./designify-i18n";
 
 export const getDesignAdvice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -63,15 +63,12 @@ export const getDesignAdvice = createServerFn({ method: "POST" })
           ids: error.ids,
           remote: error.remote,
         });
-        if (error.code === "payment_required") {
-          throw new Error("AI suggestions are temporarily unavailable while workspace credits are checked. Please try again later.");
-        }
-        if (error.code === "rate_limited") {
-          throw new Error("The assistant is receiving a lot of requests. Wait a moment and try again.");
+        if (error.code === "payment_required" || error.code === "rate_limited") {
+          throw new Error(translate(data.language, "assistantError"));
         }
       } else {
         console.error("[Designify AI] Advice generation failed.");
       }
-      throw new Error("We couldn't create ideas just now. Your brief is still here—please try again shortly.");
+      throw new Error(translate(data.language, "assistantError"));
     }
   });

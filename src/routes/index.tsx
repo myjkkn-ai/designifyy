@@ -27,10 +27,10 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { t } = useLanguage();
   const services = [
-    { icon: LayoutTemplate, label: "Posters", color: "lavender" },
-    { icon: Presentation, label: "Presentations", color: "blue" },
-    { icon: FileUser, label: "Resumes", color: "peach" },
-    { icon: BookOpenCheck, label: "Cover pages", color: "mint" },
+    { icon: LayoutTemplate, label: t("designs"), color: "lavender" },
+    { icon: Presentation, label: t("pptDesigns"), color: "blue" },
+    { icon: FileUser, label: t("resumeBuilder"), color: "peach" },
+    { icon: BookOpenCheck, label: t("assignmentCoverPages"), color: "mint" },
   ];
 
   return (
@@ -54,13 +54,13 @@ function Index() {
         <div className="hero-copy">
           <div className="eyebrow"><Sparkles size={14} /> {t("creativeSpace")}</div>
           <h1>{t("whatMakingToday")}</h1>
-          <p className="hero-tagline">Make Your Ideas Into Designs</p>
+          <p className="hero-tagline">{t("landingTagline")}</p>
           <p className="hero-description">{t("welcomeDescription")}</p>
           <div className="hero-actions">
             <Link to="/auth" className="button button-primary">{t("startCreating")} <ArrowRight size={17} /></Link>
             <a href="#studio" className="button button-secondary">{t("exploreStudio")}</a>
           </div>
-          <div className="hero-footnote"><span className="footnote-spark">✳</span> Thoughtfully made for student life</div>
+          <div className="hero-footnote"><span className="footnote-spark">✳</span> {t("landingFootnote")}</div>
         </div>
 
         <div className="hero-art" aria-label="Designify poster and presentation previews">
@@ -87,8 +87,8 @@ function Index() {
 
       <section className="studio-section shell-width" id="studio">
         <div className="section-heading">
-          <div><span className="section-overline">ONE STUDIO, MANY POSSIBILITIES</span><h2>Your next great thing<br />starts right here.</h2></div>
-          <p>Start with a template, make it yours, and take your finished work wherever it needs to go.</p>
+          <div><span className="section-overline">{t("landingStudioEyebrow")}</span><h2>{t("landingStudioHeading")}</h2></div>
+          <p>{t("landingStudioDescription")}</p>
         </div>
         <div className="service-grid">
           {services.map(({ icon: Icon, label, color }, index) => (
@@ -96,13 +96,8 @@ function Index() {
               <span className="service-number">0{index + 1}</span>
               <div className="service-icon"><Icon size={22} strokeWidth={1.7} /></div>
               <h3>{label}</h3>
-              <p>{[
-                "Make an announcement impossible to miss.",
-                "Turn your research into a story worth sharing.",
-                "Put your best work forward with confidence.",
-                "Give every assignment a polished first page.",
-              ][index]}</p>
-              <Link to="/auth" className="service-link">Explore <ArrowUpRight size={15} /></Link>
+              <p>{t("welcomeDescription")}</p>
+              <Link to="/auth" className="service-link">{t("exploreStudio")} <ArrowUpRight size={15} /></Link>
             </div>
           ))}
         </div>
@@ -110,19 +105,19 @@ function Index() {
 
       <section className="how-section" id="how-it-works">
         <div className="shell-width how-inner">
-          <div><span className="section-overline">FROM THOUGHT TO FINISHED</span><h2>Your idea has<br />somewhere to go.</h2></div>
+          <div><span className="section-overline">{t("landingHowEyebrow")}</span><h2>{t("landingHowHeading")}</h2></div>
           <div className="how-steps">
-            <div><span>01</span><h3>Pick a starting point</h3><p>Choose a ready-made layout for the thing you need to create.</p></div>
-            <div><span>02</span><h3>Make it your own</h3><p>Add your details, choose your colours, and see it come together.</p></div>
-            <div><span>03</span><h3>Save it & share it</h3><p>Keep your work in one place and download it when it is ready.</p></div>
+            <div><span>01</span><h3>{t("landingStepStart")}</h3><p>{t("welcomeDescription")}</p></div>
+            <div><span>02</span><h3>{t("landingStepCustomize")}</h3><p>{t("profileDescription")}</p></div>
+            <div><span>03</span><h3>{t("landingStepSave")}</h3><p>{t("privateAccount")}</p></div>
           </div>
         </div>
       </section>
 
       <footer className="landing-footer shell-width">
         <Link to="/" className="brand-wordmark">DESIGNIFY<span>.</span></Link>
-        <p>Made for ideas that deserve to be seen.</p>
-        <Link to="/auth" className="footer-cta">Make something <ArrowRight size={15} /></Link>
+        <p>{t("landingFooterCaption")}</p>
+        <Link to="/auth" className="footer-cta">{t("landingFooterAction")} <ArrowRight size={15} /></Link>
       </footer>
     </main>
   );

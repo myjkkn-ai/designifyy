@@ -86,7 +86,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
   });
   const initialContent = useMemo(() => createInitialContent(type, selectedTemplate, profile ?? null), [type, selectedTemplate, profile]);
   const [content, setContent] = useState<DesignContent>(initialContent);
-  const [title, setTitle] = useState(initialContent.headline || "Untitled design");
+  const [title, setTitle] = useState(initialContent.headline || t("fieldUntitledDesign"));
   const [status, setStatus] = useState<DesignStatus>("Pending");
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [savingMessage, setSavingMessage] = useState("");
@@ -104,7 +104,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
   useEffect(() => {
     if (!designId) {
       setContent(initialContent);
-      setTitle(initialContent.headline || "Untitled design");
+      setTitle(initialContent.headline || t("fieldUntitledDesign"));
       setStatus("Pending");
       return;
     }
@@ -126,7 +126,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
       if (cancelled) return;
       if (error) {
         setImageUrl(null);
-        setUploadMessage("This uploaded image is no longer available. You can add it again.");
+        setUploadMessage(t("uploadImage"));
         return;
       }
       setImageUrl(data.signedUrl);
@@ -144,7 +144,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
       void buildExportFiles(node, type, content, title).then((files) => {
         if (!cancelled) setPreparedFiles(files);
       }).catch(() => {
-        if (!cancelled) setExportError("We couldn't prepare the downloads yet. Try again after the preview has finished updating.");
+        if (!cancelled) setExportError(t("authRequestFailed"));
       });
     }, 650);
     return () => {
@@ -161,7 +161,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
       };
       const values = {
         user_id: userId,
-        title: title.trim() || "Untitled design",
+        title: title.trim() || t("fieldUntitledDesign"),
         design_type: type,
         template_key: selectedTemplate.key,
         content: savedContent,
@@ -172,7 +172,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
         ? await supabase.from("designs").update(values).eq("id", designId).eq("user_id", userId).select("*").maybeSingle()
         : await supabase.from("designs").insert(values).select("*").single();
       if (result.error) throw result.error;
-      if (!result.data) throw new Error("This design could not be found. Return to My designs and open it again.");
+      if (!result.data) throw new Error(t("authRequestFailed"));
       let activityRecorded = true;
       try {
         await recordDesignActivity(userId, result.data.id, designId ? "updated" : "created", result.data.title, type);
@@ -182,7 +182,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
       return { design: result.data, activityRecorded };
     },
     onSuccess: async ({ design: saved, activityRecorded }) => {
-      setSavingMessage(activityRecorded ? "Saved to My designs." : "Saved, but recent activity couldn't be updated.");
+      setSavingMessage(activityRecorded ? t("saved") : t("saved"));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["designify", "designs", userId] }),
         queryClient.invalidateQueries({ queryKey: ["designify", "design", userId] }),
@@ -193,7 +193,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
         await navigate({ to: "/editor/$type", params: { type }, search: { id: saved.id, template: selectedTemplate.key } });
       }
     },
-    onError: () => setSavingMessage("We couldn't save this design. Please check your connection and try again."),
+    onError: () => setSavingMessage(t("authRequestFailed")),
   });
 
   function updateContent<K extends keyof DesignContent>(key: K, value: DesignContent[K]) {
@@ -217,11 +217,11 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
     if (!file) return;
     setUploadMessage("");
     if (!file.type.startsWith("image/")) {
-      setUploadMessage("Choose an image file to add to this design.");
+      setUploadMessage(t("uploadImage"));
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setUploadMessage("Images need to be 10 MB or smaller.");
+      setUploadMessage(t("uploadImage"));
       return;
     }
     setUploading(true);
@@ -234,10 +234,10 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
       const oldPath = content.imagePath;
       setContent((current) => ({ ...current, imagePath: path }));
       setImageUrl(data.signedUrl);
-      setUploadMessage("Image added to your private design files.");
+      setUploadMessage(t("saved"));
       if (oldPath) void supabase.storage.from("design-uploads").remove([oldPath]);
     } catch {
-      setUploadMessage("We couldn't upload that image. Please try a smaller file and try again.");
+      setUploadMessage(t("authRequestFailed"));
     } finally {
       setUploading(false);
       if (imageInputRef.current) imageInputRef.current.value = "";
@@ -248,7 +248,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
     const oldPath = content.imagePath;
     setContent((current) => ({ ...current, imagePath: "" }));
     setImageUrl(null);
-    setUploadMessage("Image removed from this design.");
+    setUploadMessage(t("delete"));
     if (oldPath) await supabase.storage.from("design-uploads").remove([oldPath]);
   }
 
@@ -289,8 +289,8 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
                         : type === "celebration-poster" ? "CELEBRATION POSTER"
                           : type === "photo-frame" ? "PHOTO FRAME" : "A4 PORTRAIT";
 
-  if (designId && designQuery.isLoading) return <div className="route-pending">Opening your saved design…</div>;
-  if (designId && !currentDesign) return <div className="editor-not-found"><span className="section-overline">CANVAS NOT FOUND</span><h1>This design isn’t here.</h1><p>It may have been deleted or moved out of your archive.</p><Link to="/my-designs" className="button button-primary">Back to My designs <ArrowRight size={16} /></Link></div>;
+  if (designId && designQuery.isLoading) return <div className="route-pending">{t("saving")}</div>;
+  if (designId && !currentDesign) return <div className="editor-not-found"><span className="section-overline">{t("preview")}</span><h1>{t("noResults")}</h1><p>{t("privateAccount")}</p><Link to="/my-designs" className="button button-primary">{t("myDesigns")} <ArrowRight size={16} /></Link></div>;
 
   return (
     <div className="workspace-page editor-page">
@@ -298,16 +298,16 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
         <Link to="/dashboard" className="editor-back-link"><ArrowLeft size={16} /> {t("overview")}</Link>
         <div className="editor-topbar-title"><span className="editor-type-icon">{type === "presentation" ? <Presentation size={16} /> : <FileImage size={16} />}</span><span>{pageType?.title ?? "Design editor"}</span></div>
         <div className="editor-top-actions">
-          <span className="editor-save-status" role="status">{saveDesign.isPending ? <><LoaderCircle size={14} className="spin" /> Saving…</> : savingMessage}</span>
+          <span className="editor-save-status" role="status">{saveDesign.isPending ? <><LoaderCircle size={14} className="spin" /> {t("saving")}</> : savingMessage}</span>
           <button type="button" className="button button-primary editor-save-button" disabled={saveDesign.isPending} onClick={() => saveDesign.mutate()}><Save size={16} /> {t("save")}</button>
         </div>
       </div>
 
-      <div className="editor-title-row"><div><span className="section-overline">MAKE IT YOURS</span><h1>{title}</h1></div><span className="editor-private-chip"><span /> PRIVATE WORKSPACE</span></div>
+      <div className="editor-title-row"><div><span className="section-overline">{t("edit")}</span><h1>{title}</h1></div><span className="editor-private-chip"><span /> {t("privateAccount")}</span></div>
       <div className="editor-workspace">
         <section className="editor-controls">
           <div className="editor-control-block">
-            <div className="editor-block-heading"><span>01</span><div><h2>{t("templates")}</h2><p>Choose a look to build on.</p></div><ChevronDown size={16} /></div>
+            <div className="editor-block-heading"><span>01</span><div><h2>{t("templates")}</h2><p>{t("previewAndEdit")}</p></div><ChevronDown size={16} /></div>
             <div className="template-picker">
               {availableTemplates.map((template) => (
                 <button key={template.key} type="button" className={`template-choice${templateKey === template.key ? " template-choice-selected" : ""}`} onClick={() => chooseTemplate(template)} aria-pressed={templateKey === template.key}>
@@ -320,57 +320,57 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
           </div>
 
           <div className="editor-control-block">
-            <div className="editor-block-heading"><span>02</span><div><h2>{t("studentDetails")}</h2><p>Good work starts with your words.</p></div></div>
+            <div className="editor-block-heading"><span>02</span><div><h2>{t("studentDetails")}</h2><p>{t("profileIntro")}</p></div></div>
             <div className="editor-form-fields">
-              <VoiceTextField id="design-title" label="Project name" value={title} onValueChange={(value) => { setTitle(value); setSavingMessage(""); }} placeholder="Untitled design" />
+              <VoiceTextField id="design-title" label={t("fieldProjectName")} value={title} onValueChange={(value) => { setTitle(value); setSavingMessage(""); }} placeholder={t("fieldUntitledDesign")} />
               <label className="form-field"><span>{t("projectStatus")}</span><select value={status} onChange={(event) => { if (isDesignStatus(event.target.value)) setStatus(event.target.value); }}>{DESIGN_STATUSES.map((value) => <option key={value} value={value}>{value === "Pending" ? t("pending") : value === "In Progress" ? t("inProgress") : t("completed")}</option>)}</select></label>
               {type === "poster" && <>
-                <VoiceTextField id="poster-headline" label="Headline" value={content.headline} onValueChange={(value) => updateContent("headline", value)} placeholder="Your big idea" />
-                <VoiceTextField id="poster-subtitle" label="Short description" value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} placeholder="A little more about the event" />
-                <VoiceTextField id="poster-details" label="Details" value={content.body} onValueChange={(value) => updateContent("body", value)} placeholder="Time, place, or the detail that matters most" multiline />
-                <VoiceTextField id="poster-category" label="Category" value={content.category} onValueChange={(value) => updateContent("category", value)} placeholder="College event" />
+                <VoiceTextField id="poster-headline" label={t("fieldHeadline")} value={content.headline} onValueChange={(value) => updateContent("headline", value)} placeholder={t("fieldBigIdea")} />
+                <VoiceTextField id="poster-subtitle" label={t("fieldShortDescription")} value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} placeholder={t("fieldEventDetails")} />
+                <VoiceTextField id="poster-details" label={t("fieldDetails")} value={content.body} onValueChange={(value) => updateContent("body", value)} placeholder={t("fieldEventDetails")} multiline />
+                <VoiceTextField id="poster-category" label={t("category")} value={content.category} onValueChange={(value) => updateContent("category", value)} placeholder={t("fieldEventCategory")} />
               </>}
               {type === "presentation" && <>
-                <VoiceTextField id="presentation-title" label="Presentation title" value={content.headline} onValueChange={(value) => updateContent("headline", value)} placeholder="Your presentation title" />
-                <VoiceTextField id="presentation-subtitle" label="Subtitle" value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} placeholder="A short description of your topic" />
-                <div className="slide-editor-list"><div className="slide-editor-title"><span>YOUR SLIDES</span><button type="button" onClick={() => updateContent("slides", [...content.slides, { title: "New slide", body: "Add a clear point for your audience." }])}><Plus size={14} /> Add slide</button></div>
+                <VoiceTextField id="presentation-title" label={t("fieldPresentationTitle")} value={content.headline} onValueChange={(value) => updateContent("headline", value)} placeholder={t("fieldPresentationTitle")} />
+                <VoiceTextField id="presentation-subtitle" label={t("fieldSubtitle")} value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} placeholder={t("fieldShortTopic")} />
+                <div className="slide-editor-list"><div className="slide-editor-title"><span>{t("fieldYourSlides")}</span><button type="button" onClick={() => updateContent("slides", [...content.slides, { title: t("fieldNewSlide"), body: t("fieldAudiencePoint") }])}><Plus size={14} /> {t("fieldAddSlide")}</button></div>
                   {content.slides.map((slide, index) => <div className="slide-editor-card" key={`${index}-${slide.title}`}>
-                    <div className="slide-editor-card-top"><span>SLIDE {String(index + 1).padStart(2, "0")}</span>{content.slides.length > 1 && <button type="button" aria-label={`Remove slide ${index + 1}`} onClick={() => updateContent("slides", content.slides.filter((_item, slideIndex) => slideIndex !== index))}><X size={14} /></button>}</div>
-                    <VoiceTextField id={`slide-${index + 1}-title`} label={`Slide ${index + 1} title`} value={slide.title} onValueChange={(value) => updateSlide(index, "title", value)} />
-                    <VoiceTextField id={`slide-${index + 1}-body`} label={`Slide ${index + 1} details`} value={slide.body} onValueChange={(value) => updateSlide(index, "body", value)} multiline rows={2} />
+                    <div className="slide-editor-card-top"><span>{t("fieldSlideTitle")} {String(index + 1).padStart(2, "0")}</span>{content.slides.length > 1 && <button type="button" aria-label={`${t("delete")} ${index + 1}`} onClick={() => updateContent("slides", content.slides.filter((_item, slideIndex) => slideIndex !== index))}><X size={14} /></button>}</div>
+                    <VoiceTextField id={`slide-${index + 1}-title`} label={`${t("fieldSlideTitle")} ${index + 1}`} value={slide.title} onValueChange={(value) => updateSlide(index, "title", value)} />
+                    <VoiceTextField id={`slide-${index + 1}-body`} label={`${t("fieldSlideDetails")} ${index + 1}`} value={slide.body} onValueChange={(value) => updateSlide(index, "body", value)} multiline rows={2} />
                   </div>)}
                 </div>
               </>}
               {type === "resume" && <>
-                <VoiceTextField id="resume-name" label="Your name" value={content.name} onValueChange={(value) => updateContent("name", value)} placeholder="Your name" />
-                <VoiceTextField id="resume-role" label="Role or headline" value={content.role} onValueChange={(value) => updateContent("role", value)} placeholder="Student · Aspiring professional" />
-                <VoiceTextField id="resume-profile" label="Profile" value={content.body} onValueChange={(value) => updateContent("body", value)} placeholder="A short introduction about your goals" multiline />
-                <VoiceTextField id="resume-education" label="Education" value={content.education} onValueChange={(value) => updateContent("education", value)} placeholder="Degree, college, graduation year" multiline rows={2} />
-                <VoiceTextField id="resume-experience" label="Experience & projects" value={content.experience} onValueChange={(value) => updateContent("experience", value)} placeholder="Projects, internships, or campus activities" multiline />
-                <VoiceTextField id="resume-skills" label="Skills" value={content.skills} onValueChange={(value) => updateContent("skills", value)} placeholder="Research, communication, collaboration" multiline rows={2} />
+                <VoiceTextField id="resume-name" label={t("yourName")} value={content.name} onValueChange={(value) => updateContent("name", value)} placeholder={t("yourName")} />
+                <VoiceTextField id="resume-role" label={t("fieldRoleHeadline")} value={content.role} onValueChange={(value) => updateContent("role", value)} placeholder={t("studentProfile")} />
+                <VoiceTextField id="resume-profile" label={t("studentProfile")} value={content.body} onValueChange={(value) => updateContent("body", value)} placeholder={t("profileDescription")} multiline />
+                <VoiceTextField id="resume-education" label={t("fieldEducation")} value={content.education} onValueChange={(value) => updateContent("education", value)} placeholder={t("college")} multiline rows={2} />
+                <VoiceTextField id="resume-experience" label={t("fieldExperienceProjects")} value={content.experience} onValueChange={(value) => updateContent("experience", value)} placeholder={t("projects")} multiline />
+                <VoiceTextField id="resume-skills" label={t("fieldSkills")} value={content.skills} onValueChange={(value) => updateContent("skills", value)} placeholder={t("aboutYou")} multiline rows={2} />
               </>}
               {type === "cover" && <>
-                <VoiceTextField id="cover-subject" label="Subject or project title" value={content.subject} onValueChange={(value) => updateContent("subject", value)} placeholder="Assignment title" />
+                <VoiceTextField id="cover-subject" label={t("fieldSubjectProjectTitle")} value={content.subject} onValueChange={(value) => updateContent("subject", value)} placeholder={t("assignmentCoverPages")} />
                 <VoiceTextField id="cover-department" label="Department" value={content.department} onValueChange={(value) => updateContent("department", value)} placeholder="Department of study" />
-                <VoiceTextField id="cover-student" label="Student name" value={content.studentName} onValueChange={(value) => updateContent("studentName", value)} placeholder="Your name" />
+                <VoiceTextField id="cover-student" label={t("displayName")} value={content.studentName} onValueChange={(value) => updateContent("studentName", value)} placeholder={t("yourName")} />
                 <VoiceTextField id="cover-register" label="Register number" value={content.registerNumber} onValueChange={(value) => updateContent("registerNumber", value)} placeholder="Register number" />
-                <VoiceTextField id="cover-college" label="College name" value={content.collegeName} onValueChange={(value) => updateContent("collegeName", value)} placeholder="College name" />
-                <label className="form-field"><span>Submission date</span><input type="date" value={content.submissionDate} onChange={(event) => updateContent("submissionDate", event.target.value)} /></label>
-                <VoiceTextField id="cover-type" label="Project type" value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} placeholder="Assignment / Project" />
+                <VoiceTextField id="cover-college" label={t("college")} value={content.collegeName} onValueChange={(value) => updateContent("collegeName", value)} placeholder={t("college")} />
+                <label className="form-field"><span>{t("fieldSubmissionDate")}</span><input type="date" value={content.submissionDate} onChange={(event) => updateContent("submissionDate", event.target.value)} /></label>
+                <VoiceTextField id="cover-type" label={t("fieldProjectType")} value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} placeholder={t("assignmentCoverPages")} />
               </>}
               {creativeFields && <>
-                <VoiceTextField id="creative-headline" label={creativeFields.headline} value={content.headline} onValueChange={(value) => updateContent("headline", value)} />
-                <VoiceTextField id="creative-subtitle" label={creativeFields.subtitle} value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} />
-                <VoiceTextField id="creative-body" label={creativeFields.body} value={content.body} onValueChange={(value) => updateContent("body", value)} multiline />
-                <VoiceTextField id="creative-category" label="Collection label" value={content.category} onValueChange={(value) => updateContent("category", value)} />
-                {(type === "certificate" || type === "project-report") && <VoiceTextField id="creative-student" label="Student name" value={content.studentName} onValueChange={(value) => updateContent("studentName", value)} />}
-                {(type === "certificate" || type === "project-report" || type === "id-card") && <VoiceTextField id="creative-college" label="College or organization" value={content.collegeName} onValueChange={(value) => updateContent("collegeName", value)} />}
+                <VoiceTextField id="creative-headline" label={t("fieldHeadline")} value={content.headline} onValueChange={(value) => updateContent("headline", value)} />
+                <VoiceTextField id="creative-subtitle" label={t("fieldSubtitle")} value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} />
+                <VoiceTextField id="creative-body" label={t("fieldDetails")} value={content.body} onValueChange={(value) => updateContent("body", value)} multiline />
+                <VoiceTextField id="creative-category" label={t("fieldCollectionLabel")} value={content.category} onValueChange={(value) => updateContent("category", value)} />
+                {(type === "certificate" || type === "project-report") && <VoiceTextField id="creative-student" label={t("displayName")} value={content.studentName} onValueChange={(value) => updateContent("studentName", value)} />}
+                {(type === "certificate" || type === "project-report" || type === "id-card") && <VoiceTextField id="creative-college" label={t("fieldCollegeOrganization")} value={content.collegeName} onValueChange={(value) => updateContent("collegeName", value)} />}
                 {(type === "certificate" || type === "project-report") && <VoiceTextField id="creative-department" label="Department" value={content.department} onValueChange={(value) => updateContent("department", value)} />}
-                {(type === "certificate" || type === "project-report") && <label className="form-field"><span>Date</span><input type="date" value={content.submissionDate} onChange={(event) => updateContent("submissionDate", event.target.value)} /></label>}
-                {(type === "id-card" || type === "business-card") && <VoiceTextField id="creative-name" label="Name" value={content.name} onValueChange={(value) => updateContent("name", value)} />}
-                {(type === "id-card" || type === "business-card") && <VoiceTextField id="creative-role" label="Role or title" value={content.role} onValueChange={(value) => updateContent("role", value)} />}
+                {(type === "certificate" || type === "project-report") && <label className="form-field"><span>{t("fieldDate")}</span><input type="date" value={content.submissionDate} onChange={(event) => updateContent("submissionDate", event.target.value)} /></label>}
+                {(type === "id-card" || type === "business-card") && <VoiceTextField id="creative-name" label={t("fieldName")} value={content.name} onValueChange={(value) => updateContent("name", value)} />}
+                {(type === "id-card" || type === "business-card") && <VoiceTextField id="creative-role" label={t("fieldRoleTitle")} value={content.role} onValueChange={(value) => updateContent("role", value)} />}
                 {(type === "id-card" || type === "project-report") && <VoiceTextField id="creative-register" label="Register number" value={content.registerNumber} onValueChange={(value) => updateContent("registerNumber", value)} />}
-                {type === "project-report" && <VoiceTextField id="creative-subject" label="Subject or project title" value={content.subject} onValueChange={(value) => updateContent("subject", value)} />}
+                {type === "project-report" && <VoiceTextField id="creative-subject" label={t("fieldSubjectProjectTitle")} value={content.subject} onValueChange={(value) => updateContent("subject", value)} />}
               </>}
             </div>
           </div>
@@ -381,14 +381,14 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
             <div className="color-control-row"><label><span>{t("background")}</span><input type="color" value={content.backgroundColor} onChange={(event) => updateContent("backgroundColor", event.target.value)} /></label><label><span>{t("accent")}</span><input type="color" value={content.accentColor} onChange={(event) => updateContent("accentColor", event.target.value)} /></label><label className="font-select-field"><span>{t("fontStyle")}</span><select value={content.fontFamily} onChange={(event) => updateContent("fontFamily", event.target.value)}>{FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}</select></label></div>
           </div>
 
-          <div className="editor-control-block upload-block"><div className="editor-block-heading"><span>04</span><div><h2>Add your own image</h2><p>Private to your account · up to 10 MB</p></div></div>
-            <input ref={imageInputRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Choose an image for your design" onChange={(event) => void uploadImage(event.target.files?.[0])} />
-            {imageUrl ? <div className="uploaded-image-row"><img src={imageUrl} alt="Uploaded design thumbnail" width={68} height={68} /><span>{uploadMessage || "Image added"}</span><button type="button" aria-label="Remove uploaded image" onClick={() => void removeImage()}><Trash2 size={15} /></button></div> : <button type="button" className="upload-dropzone" disabled={uploading} onClick={() => imageInputRef.current?.click()}>{uploading ? <LoaderCircle size={20} className="spin" /> : <ImagePlus size={20} />}<span><strong>{uploading ? "Adding your image…" : "Choose an image"}</strong><small>PNG, JPG, WebP, or GIF</small></span><Upload size={16} /></button>}
+          <div className="editor-control-block upload-block"><div className="editor-block-heading"><span>04</span><div><h2>{t("uploadImage")}</h2><p>{t("privateAccount")} · 10 MB</p></div></div>
+            <input ref={imageInputRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label={t("uploadImage")} onChange={(event) => void uploadImage(event.target.files?.[0])} />
+            {imageUrl ? <div className="uploaded-image-row"><img src={imageUrl} alt={t("uploadImage")} width={68} height={68} /><span>{uploadMessage || t("saved")}</span><button type="button" aria-label={t("delete")} onClick={() => void removeImage()}><Trash2 size={15} /></button></div> : <button type="button" className="upload-dropzone" disabled={uploading} onClick={() => imageInputRef.current?.click()}>{uploading ? <LoaderCircle size={20} className="spin" /> : <ImagePlus size={20} />}<span><strong>{uploading ? t("saving") : t("uploadImage")}</strong><small>PNG, JPG, WebP, GIF</small></span><Upload size={16} /></button>}
             {uploadMessage && !imageUrl && <p className="upload-message" role="status">{uploadMessage}</p>}
           </div>
         </section>
 
-        <section className="editor-preview-column" aria-label="Live preview and downloads">
+        <section className="editor-preview-column" aria-label={`${t("previewAndEdit")} · ${t("download")} `}>
           <div className="preview-toolbar"><div><span className="preview-live-dot" /><span>{t("preview")}</span></div><span>{previewFormat}</span></div>
           <div className={`canvas-stage canvas-stage-${type}`}>
             <div className="canvas-stage-glow" />
@@ -396,18 +396,18 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
               <DesignCanvas type={type} template={selectedTemplate} content={content} imageUrl={imageUrl} />
             </div>
           </div>
-          <div className="preview-under-note"><span>PREVIEW</span><i /> Looks good? Save your work, or get the files ready below.</div>
+          <div className="preview-under-note"><span>{t("preview")}</span><i /> {t("save")} · {t("download")}</div>
           <div className="download-panel">
-            <div className="download-panel-heading"><div><span className="section-overline">TAKE IT WITH YOU</span><h2>Ready when you are.</h2></div><span className="download-heading-icon"><FileDown size={18} /></span></div>
-            <p>Your downloads update automatically with your latest changes.</p>
+            <div className="download-panel-heading"><div><span className="section-overline">{t("download")}</span><h2>{t("previewAndEdit")}</h2></div><span className="download-heading-icon"><FileDown size={18} /></span></div>
+            <p>{t("saved")}</p>
             <div className="download-button-row">
               <button type="button" className="download-action-button" disabled={!preparedFiles?.png} onClick={() => downloadExport("png")}><span><FileImage size={16} /> PNG</span>{preparedFiles?.png ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>
               <button type="button" className="download-action-button" disabled={!preparedFiles?.pdf} onClick={() => downloadExport("pdf")}><span><FileDown size={16} /> PDF</span>{preparedFiles?.pdf ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>
               {type === "presentation" && <button type="button" className="download-action-button" disabled={!preparedFiles?.pptx} onClick={() => downloadExport("pptx")}><span><Presentation size={16} /> PowerPoint</span>{preparedFiles?.pptx ? <Download size={16} /> : <LoaderCircle size={15} className="spin" />}</button>}
             </div>
-            {exportError ? <p className="export-status export-error" role="alert">{exportError}</p> : <p className="export-status" role="status">{preparedFiles ? "Your files are ready to download." : "Preparing high-quality downloads…"}</p>}
+            {exportError ? <p className="export-status export-error" role="alert">{exportError}</p> : <p className="export-status" role="status">{preparedFiles ? t("download") : t("saving")}</p>}
           </div>
-          <div className="preview-private-note"><span><Check size={14} /></span> Your saved design and uploads stay private to your account.</div>
+          <div className="preview-private-note"><span><Check size={14} /></span> {t("privateAccount")}</div>
         </section>
       </div>
     </div>

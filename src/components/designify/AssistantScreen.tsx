@@ -170,31 +170,31 @@ export function AssistantScreen({ search, onSearchChange }: AssistantScreenProps
   return (
     <div className="workspace-page assistant-page">
       <div className="page-kicker"><Sparkles size={15} /> DESIGNIFY AI STUDIO</div>
-      <div className="assistant-heading"><div><h1>{t("whatMakingToday")}<span>.</span></h1><p>Pick a category to see ready-made visual designs right away. No prompt needed—choose a favourite and make it yours.</p></div><div className="assistant-orbit" aria-hidden="true"><span>✳</span><i /><b /></div></div>
+      <div className="assistant-heading"><div><h1>{t("whatMakingToday")}<span>.</span></h1><p>{t("assistantIntro")}</p></div><div className="assistant-orbit" aria-hidden="true"><span>✳</span><i /><b /></div></div>
 
-      <section className="assistant-category-section" aria-label="Design categories">
-        <div className="assistant-section-heading"><div><span className="section-overline">START WITH A CATEGORY</span><h2>Choose your creative direction</h2></div><span className="assistant-category-count">07 COLLECTIONS</span></div>
+      <section className="assistant-category-section" aria-label={t("category")}>
+        <div className="assistant-section-heading"><div><span className="section-overline">{t("assistantCategoryStart")}</span><h2>{t("assistantChooseDirection")}</h2></div><span className="assistant-category-count">07 {t("assistantCollectionCount")}</span></div>
         <div className="assistant-category-grid">
           {AI_ASSISTANT_CATEGORIES.map((category, index) => {
             const Icon = category.id === "resume" ? FileUser : category.id === "ppt" ? Presentation : category.id === "college-events" ? Sparkles : category.id === "marriage" ? Heart : category.id === "assignment-cover" ? BookOpenCheck : category.id === "social-media" ? Share2 : WandSparkles;
             const count = AI_ASSISTANT_TEMPLATES.filter((template) => template.assistantCategory === category.id).length;
             const selected = category.id === activeCategory.id;
-            return <button key={category.id} type="button" className={`assistant-category-card assistant-category-card-${index + 1}${selected ? " assistant-category-card-active" : ""}`} aria-pressed={selected} onClick={() => { onSearchChange({ category: category.id, q: "", saved: "all" }); adviceMutation.reset(); }}><span className="assistant-category-card-icon"><Icon size={17} /></span><span className="assistant-category-card-copy"><strong>{t(categoryMessage[category.id])}</strong><small>{count} ready-made designs</small></span><ArrowUpRight size={15} className="assistant-category-arrow" /></button>;
+            return <button key={category.id} type="button" className={`assistant-category-card assistant-category-card-${index + 1}${selected ? " assistant-category-card-active" : ""}`} aria-pressed={selected} onClick={() => { onSearchChange({ category: category.id, q: "", saved: "all" }); adviceMutation.reset(); }}><span className="assistant-category-card-icon"><Icon size={17} /></span><span className="assistant-category-card-copy"><strong>{t(categoryMessage[category.id])}</strong><small>{count} {t("templates")}</small></span><ArrowUpRight size={15} className="assistant-category-arrow" /></button>;
           })}
         </div>
       </section>
 
       <section className="assistant-gallery-section" aria-label={`${activeCategory.title} templates`}>
-        <div className="assistant-gallery-heading"><div><span className="section-overline">READY-MADE · EDITABLE · YOURS</span><h2>{activeCategoryTitle}</h2><p>{activeCategory.description}</p></div><div className="assistant-gallery-heading-actions"><Link to="/my-designs" className="button button-secondary"><FolderOpen size={15} /> {t("myDesigns")}</Link><Link to="/templates" className="text-link">{t("templates")} <ArrowRight size={14} /></Link></div></div>
+        <div className="assistant-gallery-heading"><div><span className="section-overline">{t("assistantGalleryEyebrow")}</span><h2>{activeCategoryTitle}</h2><p>{activeCategory.description}</p></div><div className="assistant-gallery-heading-actions"><Link to="/my-designs" className="button button-secondary"><FolderOpen size={15} /> {t("myDesigns")}</Link><Link to="/templates" className="text-link">{t("templates")} <ArrowRight size={14} /></Link></div></div>
         <div className="assistant-gallery-toolbar">
           <label className="assistant-search-field"><Search size={16} /><input type="search" aria-label={`${t("search")} ${t("templates")}`} value={search.q} onChange={(event) => onSearchChange({ q: event.target.value })} placeholder={`${t("search")} ${activeCategoryTitle.toLowerCase()}...`} /></label>
           <button type="button" className={`assistant-saved-filter${showSavedOnly ? " assistant-saved-filter-active" : ""}`} aria-pressed={showSavedOnly} onClick={() => onSearchChange({ saved: showSavedOnly ? "all" : "saved" })}><BookmarkCheck size={15} /> {t("favourites")} <span>{favorites.size}</span></button>
         </div>
-        <div className="assistant-gallery-summary"><span>{filteredTemplates.length} designs in this collection</span><span>Free and premium labels · editable in the studio</span></div>
+        <div className="assistant-gallery-summary"><span>{filteredTemplates.length} {t("templates")}</span><span>{t("assistantFreePremium")}</span></div>
         {favoriteError && <p className="inline-error" role="alert">{favoriteError}</p>}
         {shareMessage && <p className="template-share-status" role="status">{shareMessage}</p>}
         {filteredTemplates.length === 0 ? (
-              <div className="empty-state assistant-gallery-empty"><span className="empty-state-icon"><Search size={23} /></span><span className="section-overline">NO MATCHES YET</span><h2>{showSavedOnly ? "No favourites in this collection yet." : t("noResults")}</h2><p>{showSavedOnly ? "Tap the bookmark on any design to save it here." : "Search another style or clear your filters."}</p><button type="button" className="button button-secondary" onClick={() => onSearchChange({ q: "", saved: "all" })}>{t("showAll")}</button></div>
+              <div className="empty-state assistant-gallery-empty"><span className="empty-state-icon"><Search size={23} /></span><span className="section-overline">{t("assistantNoMatches")}</span><h2>{showSavedOnly ? t("assistantNoFavorites") : t("noResults")}</h2><p>{showSavedOnly ? t("assistantFavoriteHint") : t("assistantSearchAnother")}</p><button type="button" className="button button-secondary" onClick={() => onSearchChange({ q: "", saved: "all" })}>{t("showAll")}</button></div>
         ) : (
           <div className="assistant-template-grid">
             {filteredTemplates.map((template) => {
@@ -212,27 +212,27 @@ export function AssistantScreen({ search, onSearchChange }: AssistantScreenProps
       </section>
 
       <section className="assistant-generate-section">
-        <div className="assistant-generate-intro"><span className="assistant-hint-icon"><WandSparkles size={18} /></span><span className="section-overline">NEED A CUSTOM IDEA?</span><h2>{t("generateDesign")}</h2><p>{t("optionalPrompt")} {activeCategoryTitle.toLowerCase()}.</p><div className="assistant-generate-perks"><span><Check size={13} /> Title &amp; caption</span><span><Check size={13} /> Colour palette</span><span><Check size={13} /> Layout &amp; font</span></div></div>
+        <div className="assistant-generate-intro"><span className="assistant-hint-icon"><WandSparkles size={18} /></span><span className="section-overline">{t("assistantCustomIdea")}</span><h2>{t("generateDesign")}</h2><p>{t("optionalPrompt")} {activeCategoryTitle.toLowerCase()}.</p><div className="assistant-generate-perks"><span><Check size={13} /> {t("assistantPerkTitleCaption")}</span><span><Check size={13} /> {t("assistantPerkPalette")}</span><span><Check size={13} /> {t("assistantPerkLayout")}</span></div></div>
         <form className="assistant-prompt-card" onSubmit={generateDesign}>
-          <div className="assistant-card-top"><span><WandSparkles size={16} /> AI DESIGN GENERATOR</span><span>{activeCategory.title.toUpperCase()}</span></div>
+          <div className="assistant-card-top"><span><WandSparkles size={16} /> {t("assistantGenerator")}</span><span>{activeCategoryTitle.toUpperCase()}</span></div>
           <label htmlFor="design-brief" className="assistant-prompt-label">{t("designPrompt")}</label>
-          <textarea id="design-brief" value={brief} onChange={(event) => setBrief(event.target.value)} maxLength={1000} placeholder="Optional—for example: soft floral birthday invite, warm gold colours, elegant serif lettering…" />
-          <VoiceInput label="AI design prompt" onApply={(text) => setBrief((current) => [current.trim(), text].filter(Boolean).join(" ").slice(0, 1000))} />
-          <div className="assistant-prompt-footer"><span>{brief.length}/1000 · Leave blank for an instant category-based brief</span><button type="submit" className="button button-primary" disabled={adviceMutation.isPending}>{adviceMutation.isPending ? <><LoaderCircle size={16} className="spin" /> {t("generating")}</> : <>{t("generateDesign")} <ArrowRight size={16} /></>}</button></div>
-          {adviceMutation.isError && <p className="assistant-error" role="alert">{adviceMutation.error instanceof Error ? adviceMutation.error.message : "We couldn't create ideas right now. Your brief is still here—try again in a moment."}</p>}
+          <textarea id="design-brief" value={brief} onChange={(event) => setBrief(event.target.value)} maxLength={1000} placeholder={t("assistantPromptExample")} />
+          <VoiceInput label={t("designPrompt")} onApply={(text) => setBrief((current) => [current.trim(), text].filter(Boolean).join(" ").slice(0, 1000))} />
+          <div className="assistant-prompt-footer"><span>{brief.length}/1000 · {t("assistantPromptCount")}</span><button type="submit" className="button button-primary" disabled={adviceMutation.isPending}>{adviceMutation.isPending ? <><LoaderCircle size={16} className="spin" /> {t("generating")}</> : <>{t("generateDesign")} <ArrowRight size={16} /></>}</button></div>
+          {adviceMutation.isError && <p className="assistant-error" role="alert">{adviceMutation.error instanceof Error ? adviceMutation.error.message : t("assistantError")}</p>}
         </form>
       </section>
 
       {advice && (
         <section className="advice-results" aria-live="polite">
-          <div className="advice-results-header"><div><span className="section-overline">YOUR CREATIVE DIRECTION</span><h2>{advice.concept}</h2></div><button type="button" className="text-link" onClick={() => { adviceMutation.reset(); setBrief(""); }}>New idea <ArrowRight size={15} /></button></div>
+          <div className="advice-results-header"><div><span className="section-overline">{t("assistantDirection")}</span><h2>{advice.concept}</h2></div><button type="button" className="text-link" onClick={() => { adviceMutation.reset(); setBrief(""); }}>{t("assistantNewIdea")} <ArrowRight size={15} /></button></div>
           <div className="advice-result-grid">
-            <article className="advice-result-card advice-copy-card"><span className="advice-card-label"><Sparkles size={15} /> TITLE &amp; CAPTION</span><div><small>Suggested title</small><h3>{advice.title}</h3></div><div><small>Caption</small><p>{advice.caption}</p></div></article>
-            <article className="advice-result-card advice-palette-card"><span className="advice-card-label"><Palette size={15} /> COLOUR PALETTE</span><div className="palette-swatches">{advice.palette.map((swatch, index) => <div key={`${swatch.hex}-${index}`} className="palette-swatch" style={{ backgroundColor: swatch.hex }} title={`${swatch.label} ${swatch.hex}`}><span>{swatch.label} {swatch.hex}</span></div>)}</div><p>Use one shade as your anchor and let the rest bring contrast.</p></article>
-            <article className="advice-result-card"><span className="advice-card-label"><FileImage size={15} /> TEMPLATE DIRECTION</span><h3>{advice.template}</h3><p>{advice.layout}</p><div className="advice-font-note"><small>FONT</small><strong>{advice.font}</strong></div></article>
-            <article className="advice-result-card advice-guidance-card"><span className="advice-card-label"><Check size={15} /> TRY THESE NEXT</span>{suggestions.map((tip, index) => <p key={`${tip}-${index}`}><span>{String(index + 1).padStart(2, "0")}</span>{tip}</p>)}</article>
+            <article className="advice-result-card advice-copy-card"><span className="advice-card-label"><Sparkles size={15} /> {t("assistantTitleCaption")}</span><div><small>{t("assistantSuggestedTitle")}</small><h3>{advice.title}</h3></div><div><small>{t("assistantCaption")}</small><p>{advice.caption}</p></div></article>
+            <article className="advice-result-card advice-palette-card"><span className="advice-card-label"><Palette size={15} /> {t("assistantPalette")}</span><div className="palette-swatches">{advice.palette.map((swatch, index) => <div key={`${swatch.hex}-${index}`} className="palette-swatch" style={{ backgroundColor: swatch.hex }} title={`${swatch.label} ${swatch.hex}`}><span>{swatch.label} {swatch.hex}</span></div>)}</div><p>{t("assistantPaletteAdvice")}</p></article>
+            <article className="advice-result-card"><span className="advice-card-label"><FileImage size={15} /> {t("assistantTemplateDirection")}</span><h3>{advice.template}</h3><p>{advice.layout}</p><div className="advice-font-note"><small>{t("assistantFont")}</small><strong>{advice.font}</strong></div></article>
+            <article className="advice-result-card advice-guidance-card"><span className="advice-card-label"><Check size={15} /> {t("assistantTryNext")}</span>{suggestions.map((tip, index) => <p key={`${tip}-${index}`}><span>{String(index + 1).padStart(2, "0")}</span>{tip}</p>)}</article>
           </div>
-          <div className="assistant-result-cta"><span>Ready to make this direction yours?</span><Link to="/editor/$type" params={{ type: launchTemplate.type }} search={{ template: launchTemplate.key }} className="button button-secondary">Open {launchTemplate.name} <ArrowUpRight size={15} /></Link></div>
+          <div className="assistant-result-cta"><span>{t("assistantReadyCta")}</span><Link to="/editor/$type" params={{ type: launchTemplate.type }} search={{ template: launchTemplate.key }} className="button button-secondary">{t("assistantOpenDesign")} <ArrowUpRight size={15} /></Link></div>
         </section>
       )}
     </div>

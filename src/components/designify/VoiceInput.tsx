@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { LoaderCircle, Mic, Pause, Play, Square, X } from "lucide-react";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useLanguage } from "@/components/designify/LanguageProvider";
 import { transcribeVoiceInstruction } from "@/lib/designify-voice.functions";
 
 type VoiceInputProps = {
@@ -37,6 +38,7 @@ function formatDuration(seconds: number) {
 }
 
 export function VoiceInput({ label, onApply }: VoiceInputProps) {
+  const { language, t } = useLanguage();
   const transcribe = useServerFn(transcribeVoiceInstruction);
   const [isOpen, setIsOpen] = useState(false);
   const [recordingState, setRecordingState] = useState<RecordingState>("idle");
@@ -66,12 +68,12 @@ export function VoiceInput({ label, onApply }: VoiceInputProps) {
   async function transcribeRecording(blob: Blob) {
     if (blob.size < 1024) {
       setRecordingState("ready");
-      setError("That recording was too short. Please record a little longer and try again.");
+      setError(t("voiceErrorShort"));
       return;
     }
     if (blob.size > 5 * 1024 * 1024) {
       setRecordingState("ready");
-      setError("That recording is too large. Please record a shorter voice note and try again.");
+      setError(t("voiceErrorLarge"));
       return;
     }
     const nextUrl = URL.createObjectURL(blob);
@@ -82,12 +84,12 @@ export function VoiceInput({ label, onApply }: VoiceInputProps) {
     setError("");
     try {
       const audioBase64 = await blobToBase64(blob);
-      const result = await transcribe({ data: { audioBase64, mimeType: blob.type || "audio/webm" } });
+      const result = await transcribe({ data: { audioBase64, mimeType: blob.type || "audio/webm", language } });
       setTranscript(result.text);
       setRecordingState("ready");
     } catch (cause) {
       setRecordingState("ready");
-      setError(cause instanceof Error ? cause.message : "We couldn't transcribe that recording. Please try again.");
+      setError(cause instanceof Error ? cause.message : t("voiceErrorGeneric"));
     }
   }
 
@@ -100,7 +102,7 @@ export function VoiceInput({ label, onApply }: VoiceInputProps) {
     audioUrlRef.current = null;
     setAudioUrl("");
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError("Voice recording is not supported in this browser. Try the latest Chrome, Edge, or Safari.");
+      setError(t("voiceErrorUnsupported"));
       return;
     }
     try {
@@ -124,13 +126,13 @@ export function VoiceInput({ label, onApply }: VoiceInputProps) {
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
         setRecordingState("ready");
-        setError("The recording stopped unexpectedly. Please try again.");
+        setError(t("voiceErrorRecord"));
       };
       recorderRef.current = recorder;
       recorder.start();
       setRecordingState("recording");
     } catch {
-      setError("Microphone access was blocked. Allow microphone access in your browser settings, then try again.");
+      setError(t("voiceErrorPermission"));
     }
   }
 
@@ -151,7 +153,7 @@ export function VoiceInput({ label, onApply }: VoiceInputProps) {
       await audioRef.current.play();
       setIsPlaying(true);
     } catch {
-      setError("We couldn't play the recording in this browser.");
+      setError(t("voiceErrorPlayback"));
     }
   }
 
@@ -175,36 +177,36 @@ export function VoiceInput({ label, onApply }: VoiceInputProps) {
             type="button"
             className={`voice-input-trigger${isOpen ? " voice-input-trigger-active" : ""}`}
             aria-expanded={isOpen}
-            aria-label={`${isOpen ? "Close" : "Open"} voice input for ${label}`}
+            aria-label={`${isOpen ? t("voiceClose") : t("voiceSpeak")} — ${label}`}
             disabled={recordingState === "recording" || recordingState === "paused" || recordingState === "processing"}
           >
             {isOpen ? <X size={14} /> : <Mic size={14} />}
-            <span>{isOpen ? "Close voice" : "Speak"}</span>
+            <span>{isOpen ? t("voiceClose") : t("voiceSpeak")}</span>
           </button>
         </DialogTrigger>
         <DialogContent className="voice-input-panel">
           <DialogHeader className="voice-input-panel-heading">
-            <span><Mic size={15} /> VOICE INPUT</span>
-            <DialogTitle className="voice-input-dialog-title">Speak for {label.toLocaleLowerCase()}</DialogTitle>
+            <span><Mic size={15} /> {t("voiceInput")}</span>
+            <DialogTitle className="voice-input-dialog-title">{t("voiceSpeak")}: {label.toLocaleLowerCase()}</DialogTitle>
             <DialogDescription className="voice-input-dialog-description">
-              {recordingState === "recording" ? `Recording ${formatDuration(duration)}` : "Speak naturally, then edit your words before applying them."}
+              {recordingState === "recording" ? `${t("voiceInput")} · ${formatDuration(duration)}` : t("voiceDialogDescription")}
             </DialogDescription>
           </DialogHeader>
           <div className="voice-input-actions">
-            {(recordingState === "idle" || recordingState === "ready") && <button type="button" className="voice-action voice-action-start" onClick={() => void startRecording()}><Mic size={14} /> {audioUrl ? "Record again" : "Start recording"}</button>}
-            {recordingState === "recording" && <button type="button" className="voice-action" onClick={() => { recorderRef.current?.pause(); setRecordingState("paused"); }}><Pause size={14} /> Pause</button>}
-            {recordingState === "paused" && <button type="button" className="voice-action voice-action-start" onClick={() => { recorderRef.current?.resume(); setRecordingState("recording"); }}><Mic size={14} /> Resume</button>}
-            {(recordingState === "recording" || recordingState === "paused") && <button type="button" className="voice-action voice-action-stop" onClick={stopRecording}><Square size={13} /> Stop</button>}
-            {audioUrl && <button type="button" className="voice-action" onClick={() => void replayRecording()}><Play size={14} /> {isPlaying ? "Replay again" : "Replay"}</button>}
-            {audioUrl && error && recordedBlobRef.current && <button type="button" className="voice-action" onClick={transcribeAgain}><Mic size={14} /> Transcribe again</button>}
-            {recordingState === "processing" && <span className="voice-transcribing"><LoaderCircle size={14} className="spin" /> Transcribing…</span>}
+            {(recordingState === "idle" || recordingState === "ready") && <button type="button" className="voice-action voice-action-start" onClick={() => void startRecording()}><Mic size={14} /> {audioUrl ? t("voiceRecordAgain") : t("voiceStart")}</button>}
+            {recordingState === "recording" && <button type="button" className="voice-action" onClick={() => { recorderRef.current?.pause(); setRecordingState("paused"); }}><Pause size={14} /> {t("voicePause")}</button>}
+            {recordingState === "paused" && <button type="button" className="voice-action voice-action-start" onClick={() => { recorderRef.current?.resume(); setRecordingState("recording"); }}><Mic size={14} /> {t("voiceResume")}</button>}
+            {(recordingState === "recording" || recordingState === "paused") && <button type="button" className="voice-action voice-action-stop" onClick={stopRecording}><Square size={13} /> {t("voiceStop")}</button>}
+            {audioUrl && <button type="button" className="voice-action" onClick={() => void replayRecording()}><Play size={14} /> {isPlaying ? t("voiceReplayAgain") : t("voiceReplay")}</button>}
+            {audioUrl && error && recordedBlobRef.current && <button type="button" className="voice-action" onClick={transcribeAgain}><Mic size={14} /> {t("voiceTranscribeAgain")}</button>}
+            {recordingState === "processing" && <span className="voice-transcribing"><LoaderCircle size={14} className="spin" /> {t("voiceTranscribing")}</span>}
           </div>
           {audioUrl && <audio ref={audioRef} src={audioUrl} className="visually-hidden" onEnded={() => setIsPlaying(false)} />}
-          {transcript && <label className="voice-transcript-field"><span>Edit your transcript</span><textarea rows={3} value={transcript} onChange={(event) => setTranscript(event.target.value)} /></label>}
+          {transcript && <label className="voice-transcript-field"><span>{t("voiceEditTranscript")}</span><textarea rows={3} value={transcript} onChange={(event) => setTranscript(event.target.value)} /></label>}
           {error && <p className="voice-input-error" role="alert">{error}</p>}
-          {transcript && <button type="button" className="button button-primary voice-apply-button" onClick={applyTranscript}>Use this text</button>}
-          {recordingState === "processing" && <p className="voice-input-status" role="status">Converting your recording into editable text…</p>}
-          {recordingState !== "recording" && recordingState !== "paused" && recordingState !== "processing" && !error && !transcript && <p className="voice-input-hint">Your recording stays here for replay and is not saved to your designs.</p>}
+          {transcript && <button type="button" className="button button-primary voice-apply-button" onClick={applyTranscript}>{t("voiceUseText")}</button>}
+          {recordingState === "processing" && <p className="voice-input-status" role="status">{t("voiceConverting")}</p>}
+          {recordingState !== "recording" && recordingState !== "paused" && recordingState !== "processing" && !error && !transcript && <p className="voice-input-hint">{t("voicePrivacyHint")}</p>}
         </DialogContent>
       </Dialog>
     </div>

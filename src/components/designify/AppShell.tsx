@@ -78,7 +78,7 @@ export function AppShell({ user, children }: { user: DesignifyUser; children?: R
         <aside className="workspace-sidebar">
           <Link to="/dashboard" className="brand-wordmark workspace-brand">DESIGNIFY<span>.</span></Link>
           <p className="sidebar-caption">{t("creativeSpace")}</p>
-          <nav className="workspace-nav" aria-label="Workspace navigation">
+          <nav className="workspace-nav" aria-label={t("overview")}>
             {navigation.map(({ to, label, icon: Icon }) => (
               <Link
                 key={to}
@@ -117,7 +117,7 @@ export function AppShell({ user, children }: { user: DesignifyUser; children?: R
             </button>
           </header>
           {mobileMenuOpen && (
-            <nav className="mobile-menu" aria-label="Mobile workspace navigation">
+            <nav className="mobile-menu" aria-label={t("openMenu")}>
               {navigation.map(({ to, label, icon: Icon }) => (
                 <Link key={to} to={to} onClick={() => setMobileMenuOpen(false)} className="workspace-nav-link">
                   <Icon size={18} /> <span>{t(label as DesignifyMessage)}</span>
@@ -127,7 +127,7 @@ export function AppShell({ user, children }: { user: DesignifyUser; children?: R
             </nav>
           )}
           <main className="workspace-main">{children ?? <Outlet />}</main>
-          <nav className="workspace-bottom-nav" aria-label="Quick navigation">
+          <nav className="workspace-bottom-nav" aria-label={t("overview")}>
             <Link to="/dashboard" activeProps={{ className: "bottom-nav-link bottom-nav-active" }} className="bottom-nav-link"><LayoutDashboard size={19} /><span>{t("home")}</span></Link>
             <Link to="/my-designs" activeProps={{ className: "bottom-nav-link bottom-nav-active" }} className="bottom-nav-link"><FolderOpen size={19} /><span>{t("designs")}</span></Link>
             <Link to="/editor/$type" params={{ type: "poster" }} className="bottom-nav-create" aria-label={t("createSomething")}><span><FileImage size={21} /></span></Link>

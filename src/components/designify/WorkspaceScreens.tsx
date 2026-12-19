@@ -79,16 +79,17 @@ const serviceArt = {
   "photo-frame": { tag: "BIRTHDAY MEMORIES", main: "FRAME", accent: "YOUR FAVORITE." },
 } satisfies Record<DesignType, { tag: string; main: string; accent: string }>;
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString("en", { month: "short", day: "numeric" });
+function formatDate(value: string, language: string) {
+  return new Date(value).toLocaleDateString(language, { month: "short", day: "numeric" });
 }
 
-function describeActivity(activity: DesignActivityRow) {
-  if (activity.event_type === "created") return `Created ${activity.design_title}`;
-  if (activity.event_type === "updated") return `Updated ${activity.design_title}`;
-  if (activity.event_type === "duplicated") return `Duplicated ${activity.design_title}`;
-  if (activity.event_type === "downloaded") return `Downloaded ${activity.design_title}`;
-  return `Worked on ${activity.design_title}`;
+function describeActivity(activity: DesignActivityRow, t: (message: import("@/lib/designify-i18n").DesignifyMessage) => string) {
+  const action = activity.event_type === "created" ? t("newDesign")
+    : activity.event_type === "updated" ? t("edit")
+      : activity.event_type === "duplicated" ? t("duplicate")
+        : activity.event_type === "downloaded" ? t("download")
+          : t("edit");
+  return `${action}: ${activity.design_title}`;
 }
 
 function MiniDesign({ design, compact = false }: { design: DesignRow; compact?: boolean }) {
@@ -130,7 +131,7 @@ function MiniDesign({ design, compact = false }: { design: DesignRow; compact?: 
 }
 
 export function DashboardScreen() {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const { id: userId, displayName } = useDesignifyUser();
   const { data: profile } = useQuery(profileQueryOptions(userId));
   const { data: designs = [], isLoading, isError } = useQuery(designsQueryOptions(userId));
@@ -143,11 +144,11 @@ export function DashboardScreen() {
     return template ? [template] : [];
   }).slice(0, 3);
   const statCards = [
-    { label: "Designs created", value: stats?.total ?? 0, icon: <FileImage size={16} /> },
-    { label: "In progress", value: stats?.inProgress ?? 0, icon: <Sparkles size={16} /> },
-    { label: "Pending", value: stats?.pending ?? 0, icon: <LoaderCircle size={16} /> },
-    { label: "Completed", value: stats?.completed ?? 0, icon: <Check size={16} /> },
-    { label: "Downloads", value: stats?.downloads ?? 0, icon: <Download size={16} /> },
+    { label: t("designs"), value: stats?.total ?? 0, icon: <FileImage size={16} /> },
+    { label: t("inProgress"), value: stats?.inProgress ?? 0, icon: <Sparkles size={16} /> },
+    { label: t("pending"), value: stats?.pending ?? 0, icon: <LoaderCircle size={16} /> },
+    { label: t("completed"), value: stats?.completed ?? 0, icon: <Check size={16} /> },
+    { label: t("download"), value: stats?.downloads ?? 0, icon: <Download size={16} /> },
   ];
 
   return (
@@ -198,41 +199,41 @@ export function DashboardScreen() {
             <div><span className="section-overline">{t("recentWork")}</span><h2>{t("recentWork")}</h2></div>
             <Link to="/my-designs" className="text-link">{t("seeAll")} <ArrowRight size={15} /></Link>
           </div>
-          {isLoading ? <div className="inline-loading"><LoaderCircle size={18} className="spin" /> Loading your designs…</div> : isError ? <p className="inline-error">Your saved designs couldn't be loaded. Refresh and try again.</p> : recentDesigns.length > 0 ? (
+          {isLoading ? <div className="inline-loading"><LoaderCircle size={18} className="spin" /> {t("dashboardLoadingDesigns")}</div> : isError ? <p className="inline-error">{t("dashboardLoadError")}</p> : recentDesigns.length > 0 ? (
             <div className="recent-design-grid">
               {recentDesigns.map((design) => (
                 <Link key={design.id} to="/editor/$type" params={{ type: (DESIGN_TYPES.find((entry) => entry.type === design.design_type)?.type ?? "poster") }} search={{ id: design.id, template: design.template_key }} className="recent-design-card">
                   <MiniDesign design={design} compact />
-                  <div className="recent-design-meta"><div><strong>{design.title}</strong><span>{formatDesignType(design.design_type)} · {formatDate(design.updated_at)}</span></div><ArrowUpRight size={16} /></div>
+                  <div className="recent-design-meta"><div><strong>{design.title}</strong><span>{formatDesignType(design.design_type)} · {formatDate(design.updated_at, language)}</span></div><ArrowUpRight size={16} /></div>
                 </Link>
               ))}
             </div>
           ) : (
-            <div className="empty-recent"><span className="empty-recent-icon"><FolderOpen size={22} /></span><div><strong>Your first design is waiting.</strong><p>Choose a tool above and save your first project here.</p></div><Link to="/editor/$type" params={{ type: "poster" }} className="text-link">Start now <ArrowRight size={15} /></Link></div>
+            <div className="empty-recent"><span className="empty-recent-icon"><FolderOpen size={22} /></span><div><strong>{t("dashboardFirstDesign")}</strong><p>{t("dashboardFirstDesignHint")}</p></div><Link to="/editor/$type" params={{ type: "poster" }} className="text-link">{t("dashboardStartNow")} <ArrowRight size={15} /></Link></div>
           )}
           <section className="dashboard-detail-section">
             <div className="section-title-row compact-title-row"><div><span className="section-overline">YOUR LATEST MOVES</span><h2>Recent activity</h2></div></div>
-            {activityLoading ? <div className="inline-loading"><LoaderCircle size={16} className="spin" /> Loading activity…</div> : activityError ? <p className="inline-error">Your activity couldn't be loaded right now.</p> : activities.length === 0 ? <p className="dashboard-quiet-empty">Save, update, or download a design to start your activity history.</p> : <div className="dashboard-activity-list">{activities.slice(0, 5).map((activity) => <div className="dashboard-activity-row" key={activity.id}><span className="dashboard-activity-mark" /><div><strong>{describeActivity(activity)}</strong><span>{formatDesignType(activity.design_type)} · {formatDate(activity.created_at)}</span></div></div>)}</div>}
+            {activityLoading ? <div className="inline-loading"><LoaderCircle size={16} className="spin" /> {t("dashboardActivityLoading")}</div> : activityError ? <p className="inline-error">{t("dashboardActivityError")}</p> : activities.length === 0 ? <p className="dashboard-quiet-empty">{t("dashboardActivityEmpty")}</p> : <div className="dashboard-activity-list">{activities.slice(0, 5).map((activity) => <div className="dashboard-activity-row" key={activity.id}><span className="dashboard-activity-mark" /><div><strong>{describeActivity(activity, t)}</strong><span>{formatDesignType(activity.design_type)} · {formatDate(activity.created_at, language)}</span></div></div>)}</div>}
           </section>
           <section className="dashboard-detail-section saved-template-section">
             <div className="section-title-row compact-title-row"><div><span className="section-overline">READY WHEN YOU ARE</span><h2>Saved templates</h2></div><Link to="/templates" search={{ saved: "saved" }} className="text-link">Browse all <ArrowRight size={14} /></Link></div>
-            {favoriteTemplates.length === 0 ? <p className="dashboard-quiet-empty">Bookmark a template to keep it close for your next project.</p> : <div className="dashboard-saved-templates">{favoriteTemplates.map((template) => <Link key={template.key} to="/editor/$type" params={{ type: template.type }} search={{ template: template.key }} className="dashboard-saved-template" style={{ backgroundColor: template.background, color: template.ink }}><span>{template.category}</span><strong>{template.name}</strong></Link>)}</div>}
+            {favoriteTemplates.length === 0 ? <p className="dashboard-quiet-empty">{t("dashboardBookmarkHint")}</p> : <div className="dashboard-saved-templates">{favoriteTemplates.map((template) => <Link key={template.key} to="/editor/$type" params={{ type: template.type }} search={{ template: template.key }} className="dashboard-saved-template" style={{ backgroundColor: template.background, color: template.ink }}><span>{template.category}</span><strong>{template.name}</strong></Link>)}</div>}
           </section>
         </div>
         <Link to="/assistant" className="assistant-promo">
-          <span className="assistant-promo-overline"><Sparkles size={14} /> NEED A LITTLE INSPIRATION?</span>
-          <span className="assistant-promo-title">A creative<br />nudge can go<br /><em>a long way.</em></span>
-          <span className="assistant-promo-link">Ask the AI assistant <ArrowUpRight size={16} /></span>
+          <span className="assistant-promo-overline"><Sparkles size={14} /> {t("dashboardAssistantNudge")}</span>
+          <span className="assistant-promo-title">{t("dashboardAssistantPrompt")}</span>
+          <span className="assistant-promo-link">{t("dashboardAsk")} <ArrowUpRight size={16} /></span>
           <span className="assistant-promo-orbit" aria-hidden="true">✳</span>
         </Link>
       </section>
-      <footer className="workspace-footer"><span>DESIGNIFY · YOUR IDEAS, IN MOTION</span><span>Made for the next generation of great work.</span></footer>
+      <footer className="workspace-footer"><span>DESIGNIFY · {t("ideas")}</span><span>{t("dashboardFooter")}</span></footer>
     </div>
   );
 }
 
 export function MyDesignsScreen() {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const { id: userId } = useDesignifyUser();
   const queryClient = useQueryClient();
   const { data: designs = [], isLoading, isError } = useQuery(designsQueryOptions(userId));
@@ -241,7 +242,7 @@ export function MyDesignsScreen() {
   const [actionError, setActionError] = useState("");
   const duplicateDesign = useMutation({
     mutationFn: async (design: DesignRow) => {
-      const title = `${design.title} copy`;
+      const title = `${design.title} · ${t("duplicate")}`;
       const { data, error } = await supabase.from("designs").insert({
         user_id: userId,
         title,
@@ -260,7 +261,7 @@ export function MyDesignsScreen() {
       return { design: data, activityRecorded };
     },
     onSuccess: async ({ activityRecorded }) => {
-      setActionMessage(activityRecorded ? "A copy was added to My designs." : "A copy was added, but its activity couldn't be recorded.");
+      setActionMessage(activityRecorded ? t("archiveDuplicateSuccess") : t("archiveDuplicateActivityWarning"));
       setActionError("");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["designify", "designs", userId] }),
@@ -268,7 +269,7 @@ export function MyDesignsScreen() {
         queryClient.invalidateQueries({ queryKey: ["designify", "activity", userId] }),
       ]);
     },
-    onError: () => { setActionMessage(""); setActionError("We couldn't duplicate that design. Please try again."); },
+    onError: () => { setActionMessage(""); setActionError(t("archiveDuplicateError")); },
   });
   const removeDesign = useMutation({
     mutationFn: async (designId: string) => {
@@ -283,11 +284,11 @@ export function MyDesignsScreen() {
       queryClient.invalidateQueries({ queryKey: ["designify", "designs", userId] }),
       queryClient.invalidateQueries({ queryKey: ["designify", "stats", userId] }),
     ]),
-    onError: () => setDeleteError("We couldn't delete that design. Please try again."),
+    onError: () => setDeleteError(t("archiveDeleteError")),
   });
 
   function confirmDelete(design: DesignRow) {
-    if (!window.confirm(`Delete “${design.title}”? This cannot be undone.`)) return;
+    if (!window.confirm(`${t("delete")} “${design.title}”? ${t("archiveDeleteWarning")}`)) return;
     setDeleteError("");
     removeDesign.mutate(design.id);
   }
@@ -300,19 +301,19 @@ export function MyDesignsScreen() {
       {deleteError && <p className="inline-error" role="alert">{deleteError}</p>}
       {actionError && <p className="inline-error" role="alert">{actionError}</p>}
       {actionMessage && <p className="project-action-message" role="status">{actionMessage}</p>}
-      {isLoading ? <div className="inline-loading"><LoaderCircle size={18} className="spin" /> Loading your designs…</div> : isError ? <div className="empty-state"><FolderOpen size={28} /><h2>We couldn't open your archive.</h2><p>Please refresh and try again.</p></div> : designs.length === 0 ? (
-        <div className="empty-state"><span className="empty-state-icon"><FolderOpen size={28} /></span><span className="section-overline">A FRESH PAGE</span><h2>Your archive is ready.</h2><p>Save your first poster, presentation, resume, or cover page, and it will show up here.</p><Link to="/editor/$type" params={{ type: "poster" }} className="button button-primary">Create a design <ArrowRight size={16} /></Link></div>
+      {isLoading ? <div className="inline-loading"><LoaderCircle size={18} className="spin" /> {t("dashboardLoadingDesigns")}</div> : isError ? <div className="empty-state"><FolderOpen size={28} /><h2>{t("archiveLoadError")}</h2><p>{t("authRequestFailed")}</p></div> : designs.length === 0 ? (
+        <div className="empty-state"><span className="empty-state-icon"><FolderOpen size={28} /></span><span className="section-overline">{t("myDesigns")}</span><h2>{t("archiveEmptyTitle")}</h2><p>{t("archiveEmptyDescription")}</p><Link to="/editor/$type" params={{ type: "poster" }} className="button button-primary">{t("archiveCreateDesign")} <ArrowRight size={16} /></Link></div>
       ) : (
         <div className="design-library-grid">
           {designs.map((design) => {
             const type = DESIGN_TYPES.find((entry) => entry.type === design.design_type)?.type ?? "poster";
             return (
               <article className="design-library-card" key={design.id}>
-                <Link to="/editor/$type" params={{ type }} search={{ id: design.id, template: design.template_key }} className="design-library-preview-link" aria-label={`Edit ${design.title}`}>
+                <Link to="/editor/$type" params={{ type }} search={{ id: design.id, template: design.template_key }} className="design-library-preview-link" aria-label={`${t("archiveEdit")} ${design.title}`}>
                   <MiniDesign design={design} />
-                  <span className="library-edit-chip">Edit <ArrowUpRight size={14} /></span>
+                  <span className="library-edit-chip">{t("archiveEdit")} <ArrowUpRight size={14} /></span>
                 </Link>
-                <div className="design-library-info"><div><span className="design-type-label">{formatDesignType(design.design_type)} · {formatDate(design.updated_at)}</span><h2>{design.title}</h2><span className={`project-status-badge project-status-${(isDesignStatus(design.status) ? design.status : "Pending").toLowerCase().replace(/\s+/g, "-")}`}>{isDesignStatus(design.status) ? design.status : "Pending"}</span></div><div className="design-card-actions"><button className="icon-button" type="button" aria-label={`Duplicate ${design.title}`} disabled={duplicateDesign.isPending} onClick={() => { setActionMessage(""); setActionError(""); duplicateDesign.mutate(design); }}><Copy size={15} /></button><button className="icon-button delete-design-button" type="button" aria-label={`Delete ${design.title}`} disabled={removeDesign.isPending} onClick={() => confirmDelete(design)}><Trash2 size={16} /></button></div></div>
+                <div className="design-library-info"><div><span className="design-type-label">{formatDesignType(design.design_type)} · {formatDate(design.updated_at, language)}</span><h2>{design.title}</h2><span className={`project-status-badge project-status-${(isDesignStatus(design.status) ? design.status : "Pending").toLowerCase().replace(/\s+/g, "-")}`}>{isDesignStatus(design.status) ? design.status === "Pending" ? t("pending") : design.status === "In Progress" ? t("inProgress") : t("completed") : t("pending")}</span></div><div className="design-card-actions"><button className="icon-button" type="button" aria-label={`${t("duplicate")} ${design.title}`} disabled={duplicateDesign.isPending} onClick={() => { setActionMessage(""); setActionError(""); duplicateDesign.mutate(design); }}><Copy size={15} /></button><button className="icon-button delete-design-button" type="button" aria-label={`${t("delete")} ${design.title}`} disabled={removeDesign.isPending} onClick={() => confirmDelete(design)}><Trash2 size={16} /></button></div></div>
               </article>
             );
           })}
@@ -330,8 +331,8 @@ export function ProfileScreen() {
   const queryClient = useQueryClient();
   const { data: profile, isLoading } = useQuery(profileQueryOptions(userId));
   const [form, setForm] = useState<StudentProfileForm>({ display_name: "", college_name: "", department: "", register_number: "" });
-  const [saveMessage, setSaveMessage] = useState("");
-  const [languageMessage, setLanguageMessage] = useState("");
+  const [saveMessage, setSaveMessage] = useState<"saved" | "error" | "">("");
+  const [languageMessage, setLanguageMessage] = useState<"saved" | "error" | "">("");
 
   useEffect(() => {
     if (!profile) return;
@@ -351,18 +352,18 @@ export function ProfileScreen() {
     },
     onSuccess: async (data) => {
       queryClient.setQueryData(profileQueryOptions(userId).queryKey, data);
-      setSaveMessage("Your student profile is up to date.");
+      setSaveMessage("saved");
     },
-    onError: () => setSaveMessage("We couldn't save your changes. Please try again."),
+    onError: () => setSaveMessage("error"),
   });
 
   const saveLanguage = useMutation({
     mutationFn: (nextLanguage: typeof language) => savePreferredLanguage(userId, nextLanguage),
     onSuccess: async (data) => {
       queryClient.setQueryData(profileQueryOptions(userId).queryKey, data);
-      setLanguageMessage(t("languageSaved"));
+      setLanguageMessage("saved");
     },
-    onError: () => setLanguageMessage(t("languageSaveError")),
+    onError: () => setLanguageMessage("error"),
   });
 
   function updateField(field: keyof StudentProfileForm, value: string) {
@@ -370,16 +371,16 @@ export function ProfileScreen() {
     setSaveMessage("");
   }
 
-  if (isLoading) return <div className="inline-loading"><LoaderCircle size={18} className="spin" /> Opening your profile…</div>;
+  if (isLoading) return <div className="inline-loading"><LoaderCircle size={18} className="spin" /> {t("saving")}</div>;
 
   return (
     <div className="workspace-page profile-page">
       <div className="page-kicker"><GraduationCap size={16} /> {t("aboutYou")}</div>
-      <div className="page-heading-row"><div><h1>{t("studentProfile")}<span>.</span></h1><p>Your details make new designs quicker to start.</p></div><div className="profile-avatar-large">{form.display_name.trim().charAt(0).toUpperCase() || "S"}</div></div>
+      <div className="page-heading-row"><div><h1>{t("studentProfile")}<span>.</span></h1><p>{t("profileHeadingDescription")}</p></div><div className="profile-avatar-large">{form.display_name.trim().charAt(0).toUpperCase() || "S"}</div></div>
       <section className="profile-language-card" aria-labelledby="profile-language-heading">
         <div className="profile-language-copy"><span className="section-overline">{t("settings")}</span><h2 id="profile-language-heading">{t("language")}</h2><p>{t("languageSettingsHint")}</p></div>
         <LanguageSelector id="profile-language" onChange={(nextLanguage) => { setLanguageMessage(""); saveLanguage.mutate(nextLanguage); }} />
-        <p className={languageMessage.startsWith("We couldn't") ? "inline-error" : "profile-saved-message"} role={languageMessage.startsWith("We couldn't") ? "alert" : "status"}>{saveLanguage.isPending ? t("saving") : languageMessage}</p>
+        <p className={languageMessage === "error" ? "inline-error" : "profile-saved-message"} role={languageMessage === "error" ? "alert" : "status"}>{saveLanguage.isPending ? t("saving") : languageMessage === "saved" ? t("languageSaved") : languageMessage === "error" ? t("languageSaveError") : ""}</p>
       </section>
       <form className="profile-form-card" onSubmit={(event) => { event.preventDefault(); setSaveMessage(""); saveProfile.mutate(); }}>
         <div className="profile-form-intro"><span className="section-overline">{t("studentDetails")}</span><h2>{t("profileIntro")}</h2><p>{t("profileDescription")}</p></div>
@@ -390,9 +391,9 @@ export function ProfileScreen() {
           <label className="form-field"><span>{t("department")}</span><input value={form.department} onChange={(event) => updateField("department", event.target.value)} placeholder={t("department")} /></label>
           <label className="form-field profile-register-field"><span>{t("registerNumber")}</span><input value={form.register_number} onChange={(event) => updateField("register_number", event.target.value)} placeholder={t("registerNumber")} /></label>
         </div>
-        <div className="profile-form-footer"><p className={saveMessage.startsWith("We couldn't") ? "inline-error" : "profile-saved-message"} role={saveMessage.startsWith("We couldn't") ? "alert" : "status"}>{saveMessage}</p><button type="submit" className="button button-primary" disabled={saveProfile.isPending}>{saveProfile.isPending ? t("saving") : t("saveProfile")}{!saveProfile.isPending && <Check size={16} />}</button></div>
+        <div className="profile-form-footer"><p className={saveMessage === "error" ? "inline-error" : "profile-saved-message"} role={saveMessage === "error" ? "alert" : "status"}>{saveMessage === "saved" ? t("profileSaved") : saveMessage === "error" ? t("profileSaveError") : ""}</p><button type="submit" className="button button-primary" disabled={saveProfile.isPending}>{saveProfile.isPending ? t("saving") : t("saveProfile")}{!saveProfile.isPending && <Check size={16} />}</button></div>
       </form>
-      <div className="profile-private-note"><span><Check size={15} /></span><div><strong>Your profile is just for you.</strong><p>Only your signed-in account can view or change these details.</p></div></div>
+      <div className="profile-private-note"><span><Check size={15} /></span><div><strong>{t("profilePrivateHeading")}</strong><p>{t("profilePrivateDescription")}</p></div></div>
     </div>
   );
 }

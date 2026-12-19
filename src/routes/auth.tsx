@@ -145,24 +145,24 @@ function AuthPage() {
             {isSignup && (
               <label className="form-field">
                 <span>{t("yourName")}</span>
-                <input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Aisha Rahman" required />
+                <input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder={t("yourName")} required />
               </label>
             )}
             <label className="form-field">
               <span>{t("emailAddress")}</span>
-              <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@college.edu" required />
+              <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@college.edu" required />
             </label>
             <label className="form-field">
               <span>{t("password")}</span>
               <div className="password-input-wrap">
                 <input type={showPassword ? "text" : "password"} autoComplete={isSignup ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={t("passwordPlaceholder")} minLength={6} required />
-                <button type="button" className="password-toggle" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((shown) => !shown)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+                <button type="button" className="password-toggle" aria-label={showPassword ? t("closeMenu") : t("openMenu")} onClick={() => setShowPassword((shown) => !shown)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button>
               </div>
             </label>
             {message && <p className="auth-success" role="status"><CheckCircle2 size={17} />{message}</p>}
             {errorMessage && <p className="auth-error" role="alert">{errorMessage}</p>}
             <button type="submit" className="button button-primary auth-submit" disabled={Boolean(busy)}>
-              {busy === "email" ? "Please wait…" : isSignup ? t("createAccount") : t("login")}
+              {busy === "email" ? t("saving") : isSignup ? t("createAccount") : t("login")}
               <ArrowRight size={17} />
             </button>
           </form>
