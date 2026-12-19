@@ -54,6 +54,7 @@ describe("voice input", () => {
     render(<LanguageProvider><VoiceInput label="Poster headline" onApply={onApply} /></LanguageProvider>);
 
     fireEvent.click(screen.getByRole("button", { name: "Speak — Poster headline" }));
+    expect(screen.getByRole("button", { name: "Close voice" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Start recording" }));
     await screen.findByRole("button", { name: "Pause" });
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));

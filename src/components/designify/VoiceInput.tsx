@@ -184,7 +184,7 @@ export function VoiceInput({ label, onApply }: VoiceInputProps) {
             <span>{isOpen ? t("voiceClose") : t("voiceSpeak")}</span>
           </button>
         </DialogTrigger>
-        <DialogContent className="voice-input-panel">
+        <DialogContent className="voice-input-panel" closeLabel={t("voiceClose")}>
           <DialogHeader className="voice-input-panel-heading">
             <span><Mic size={15} /> {t("voiceInput")}</span>
             <DialogTitle className="voice-input-dialog-title">{t("voiceSpeak")}: {label.toLocaleLowerCase()}</DialogTitle>

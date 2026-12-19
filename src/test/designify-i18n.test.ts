@@ -8,6 +8,7 @@ const localizedUiMessages: DesignifyMessage[] = [
   "voiceSpeak", "voiceClose", "voiceInput", "voiceDialogDescription", "voiceStart", "voiceRecordAgain", "voicePause", "voiceResume", "voiceStop", "voiceReplay", "voiceReplayAgain", "voiceTranscribeAgain", "voiceTranscribing", "voiceEditTranscript", "voiceUseText", "voiceConverting", "voicePrivacyHint", "voiceErrorShort", "voiceErrorLarge", "voiceErrorUnsupported", "voiceErrorPermission", "voiceErrorRecord", "voiceErrorPlayback", "voiceErrorGeneric", "voiceErrorNoWords", "voiceErrorCredits", "voiceErrorBusy",
   "fieldProjectName", "fieldUntitledDesign", "fieldHeadline", "fieldShortDescription", "fieldDetails", "fieldBigIdea", "fieldEventDetails", "fieldEventCategory", "fieldPresentationTitle", "fieldSubtitle", "fieldShortTopic", "fieldYourSlides", "fieldAddSlide", "fieldNewSlide", "fieldAudiencePoint", "fieldSlideTitle", "fieldSlideDetails", "fieldRoleHeadline", "fieldExperienceProjects", "fieldSubjectProjectTitle", "fieldSubmissionDate", "fieldProjectType", "fieldCollectionLabel", "fieldCollegeOrganization", "fieldDate", "fieldName", "fieldRoleTitle", "fieldEducation", "fieldSkills",
   "assistantIntro", "assistantCategoryStart", "assistantChooseDirection", "assistantCollectionCount", "assistantGalleryEyebrow", "assistantFreePremium", "assistantNoMatches", "assistantNoFavorites", "assistantFavoriteHint", "assistantSearchAnother", "assistantCustomIdea", "assistantPerkTitleCaption", "assistantPerkPalette", "assistantPerkLayout", "assistantGenerator", "assistantPromptExample", "assistantPromptCount", "assistantError", "assistantDirection", "assistantNewIdea", "assistantTitleCaption", "assistantSuggestedTitle", "assistantCaption", "assistantPalette", "assistantPaletteAdvice", "assistantTemplateDirection", "assistantFont", "assistantTryNext", "assistantReadyCta", "assistantOpenDesign", "archiveDuplicateActivityWarning",
+  "editorPosterTitle", "editorPresentationTitle", "editorResumeTitle", "editorCoverTitle", "editorFormatPoster", "editorFormatPresentation", "editorFormatResume", "editorFormatCover", "editorMoodDescription", "editorDepartmentPlaceholder", "editorDownloadActivityWarning", "paletteVioletBloom", "paletteBlueHour", "palettePeachGlow", "paletteFreshMint", "paletteRoseDay", "paletteGoldenHour", "assistantOptionalBrief", "assistantBirthdayCategoryDescription", "assistantResumeCategoryDescription", "assistantPptCategoryDescription", "assistantCollegeCategoryDescription", "assistantMarriageCategoryDescription", "assistantAssignmentCategoryDescription", "assistantSocialCategoryDescription", "assistantFavoriteError",
 ];
 
 describe("Designify language preferences", () => {
@@ -33,6 +34,11 @@ describe("Designify language preferences", () => {
     expect(translate("ar", "assistantIntro")).not.toBe(translate("en", "assistantIntro"));
     expect(translate("ja", "fieldProjectName")).not.toBe(translate("en", "fieldProjectName"));
     expect(translate("ta", "archiveDuplicateActivityWarning")).not.toBe(translate("en", "archiveDuplicateActivityWarning"));
+    for (const language of DESIGNIFY_LANGUAGES.filter(({ code }) => code !== "en")) {
+      for (const message of localizedUiMessages) {
+        expect(translate(language.code, message), `${language.code}:${message}`).not.toBe(translate("en", message));
+      }
+    }
   });
 
   it("stores the preferred language without replacing other saved profile preferences", () => {

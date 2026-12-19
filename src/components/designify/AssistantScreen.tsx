@@ -121,7 +121,17 @@ export function AssistantScreen({ search, onSearchChange }: AssistantScreenProps
     "assignment-cover": "assignmentCoverPages",
     "social-media": "socialMediaDesigns",
   };
+  const categoryDescriptionMessage: Record<typeof activeCategory.id, DesignifyMessage> = {
+    birthday: "assistantBirthdayCategoryDescription",
+    resume: "assistantResumeCategoryDescription",
+    ppt: "assistantPptCategoryDescription",
+    "college-events": "assistantCollegeCategoryDescription",
+    marriage: "assistantMarriageCategoryDescription",
+    "assignment-cover": "assistantAssignmentCategoryDescription",
+    "social-media": "assistantSocialCategoryDescription",
+  };
   const activeCategoryTitle = t(categoryMessage[activeCategory.id]);
+  const activeCategoryDescription = t(categoryDescriptionMessage[activeCategory.id]);
   const showSavedOnly = search.saved === "saved";
   const categoryTemplates = AI_ASSISTANT_TEMPLATES.filter((template) => template.assistantCategory === activeCategory.id);
   const query = search.q.trim().toLocaleLowerCase();
@@ -139,7 +149,7 @@ export function AssistantScreen({ search, onSearchChange }: AssistantScreenProps
       setFavoriteError("");
       await queryClient.invalidateQueries({ queryKey: profileQueryOptions(userId).queryKey });
     },
-    onError: () => setFavoriteError("We couldn't update your saved templates. Please try again."),
+    onError: () => setFavoriteError(t("assistantFavoriteError")),
   });
 
   async function shareTemplate(template: DesignTemplate) {
@@ -152,10 +162,10 @@ export function AssistantScreen({ search, onSearchChange }: AssistantScreenProps
       } else {
         await navigator.clipboard.writeText(shareUrl.toString());
       }
-      setShareMessage(typeof nativeShare === "function" ? "Template link shared." : "Template link copied to your clipboard.");
+      setShareMessage(typeof nativeShare === "function" ? t("galleryShareShared") : t("galleryShareCopied"));
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setShareMessage("Sharing isn’t available here. Open the template to use it instead.");
+      setShareMessage(t("galleryShareUnavailable"));
     }
   }
 
@@ -169,7 +179,7 @@ export function AssistantScreen({ search, onSearchChange }: AssistantScreenProps
 
   return (
     <div className="workspace-page assistant-page">
-      <div className="page-kicker"><Sparkles size={15} /> DESIGNIFY AI STUDIO</div>
+      <div className="page-kicker"><Sparkles size={15} /> DESIGNIFY · {t("aiAssistant")}</div>
       <div className="assistant-heading"><div><h1>{t("whatMakingToday")}<span>.</span></h1><p>{t("assistantIntro")}</p></div><div className="assistant-orbit" aria-hidden="true"><span>✳</span><i /><b /></div></div>
 
       <section className="assistant-category-section" aria-label={t("category")}>
@@ -184,8 +194,8 @@ export function AssistantScreen({ search, onSearchChange }: AssistantScreenProps
         </div>
       </section>
 
-      <section className="assistant-gallery-section" aria-label={`${activeCategory.title} templates`}>
-        <div className="assistant-gallery-heading"><div><span className="section-overline">{t("assistantGalleryEyebrow")}</span><h2>{activeCategoryTitle}</h2><p>{activeCategory.description}</p></div><div className="assistant-gallery-heading-actions"><Link to="/my-designs" className="button button-secondary"><FolderOpen size={15} /> {t("myDesigns")}</Link><Link to="/templates" className="text-link">{t("templates")} <ArrowRight size={14} /></Link></div></div>
+      <section className="assistant-gallery-section" aria-label={`${activeCategoryTitle} ${t("templates")}`}>
+        <div className="assistant-gallery-heading"><div><span className="section-overline">{t("assistantGalleryEyebrow")}</span><h2>{activeCategoryTitle}</h2><p>{activeCategoryDescription}</p></div><div className="assistant-gallery-heading-actions"><Link to="/my-designs" className="button button-secondary"><FolderOpen size={15} /> {t("myDesigns")}</Link><Link to="/templates" className="text-link">{t("templates")} <ArrowRight size={14} /></Link></div></div>
         <div className="assistant-gallery-toolbar">
           <label className="assistant-search-field"><Search size={16} /><input type="search" aria-label={`${t("search")} ${t("templates")}`} value={search.q} onChange={(event) => onSearchChange({ q: event.target.value })} placeholder={`${t("search")} ${activeCategoryTitle.toLowerCase()}...`} /></label>
           <button type="button" className={`assistant-saved-filter${showSavedOnly ? " assistant-saved-filter-active" : ""}`} aria-pressed={showSavedOnly} onClick={() => onSearchChange({ saved: showSavedOnly ? "all" : "saved" })}><BookmarkCheck size={15} /> {t("favourites")} <span>{favorites.size}</span></button>
@@ -202,7 +212,7 @@ export function AssistantScreen({ search, onSearchChange }: AssistantScreenProps
               return (
                 <article className="assistant-template-card" key={template.key}>
                   <Link to="/editor/$type" params={{ type: template.type }} search={{ template: template.key }} className="assistant-template-preview-link" aria-label={`${t("previewAndEdit")}: ${template.name}`}><AssistantTemplateArtwork template={template} /><span className="assistant-preview-overlay"><span>{t("previewAndEdit")} <ArrowUpRight size={14} /></span></span></Link>
-                  <div className="assistant-template-card-copy"><div className="assistant-template-card-tags"><span>{template.category.split("·").at(-1)?.trim() ?? template.category}</span>{template.isPremium && <span className="template-premium-badge">Premium</span>}</div><h3>{template.name}</h3><p>{template.description}</p></div>
+                  <div className="assistant-template-card-copy"><div className="assistant-template-card-tags"><span>{template.category.split("·").at(-1)?.trim() ?? template.category}</span>{template.isPremium && <span className="template-premium-badge">{t("galleryPremiumBadge")}</span>}</div><h3>{template.name}</h3><p>{template.description}</p></div>
                   <div className="assistant-template-card-actions"><button type="button" className={`assistant-template-favorite${isSaved ? " assistant-template-favorite-active" : ""}`} aria-label={isSaved ? `${t("saved")}: ${template.name}` : `${t("favourites")}: ${template.name}`} disabled={favoriteMutation.isPending} onClick={() => favoriteMutation.mutate(template.key)}>{isSaved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}</button><Link to="/editor/$type" params={{ type: template.type }} search={{ template: template.key }} className="assistant-template-use-link">{t("useDesign")} <ArrowRight size={14} /></Link><button type="button" className="assistant-template-share" aria-label={`${t("share")}: ${template.name}`} onClick={() => void shareTemplate(template)}><Share2 size={14} /></button></div>
                 </article>
               );
@@ -212,7 +222,7 @@ export function AssistantScreen({ search, onSearchChange }: AssistantScreenProps
       </section>
 
       <section className="assistant-generate-section">
-        <div className="assistant-generate-intro"><span className="assistant-hint-icon"><WandSparkles size={18} /></span><span className="section-overline">{t("assistantCustomIdea")}</span><h2>{t("generateDesign")}</h2><p>{t("optionalPrompt")} {activeCategoryTitle.toLowerCase()}.</p><div className="assistant-generate-perks"><span><Check size={13} /> {t("assistantPerkTitleCaption")}</span><span><Check size={13} /> {t("assistantPerkPalette")}</span><span><Check size={13} /> {t("assistantPerkLayout")}</span></div></div>
+        <div className="assistant-generate-intro"><span className="assistant-hint-icon"><WandSparkles size={18} /></span><span className="section-overline">{t("assistantCustomIdea")}</span><h2>{t("generateDesign")}</h2><p>{t("assistantOptionalBrief")} {activeCategoryTitle.toLowerCase()}.</p><div className="assistant-generate-perks"><span><Check size={13} /> {t("assistantPerkTitleCaption")}</span><span><Check size={13} /> {t("assistantPerkPalette")}</span><span><Check size={13} /> {t("assistantPerkLayout")}</span></div></div>
         <form className="assistant-prompt-card" onSubmit={generateDesign}>
           <div className="assistant-card-top"><span><WandSparkles size={16} /> {t("assistantGenerator")}</span><span>{activeCategoryTitle.toUpperCase()}</span></div>
           <label htmlFor="design-brief" className="assistant-prompt-label">{t("designPrompt")}</label>

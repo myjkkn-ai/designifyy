@@ -28,10 +28,19 @@ import { buildExportFiles, deliverFile, type PreparedDesignFiles } from "@/lib/d
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { useLanguage } from "@/components/designify/LanguageProvider";
+import type { DesignifyMessage } from "@/lib/designify-i18n";
 
 type EditorScreenProps = { type: DesignType; userId: string; designId: string | null; initialTemplateKey: string | null };
 
 const FONT_OPTIONS = ["DM Sans", "Manrope", "Georgia", "Arial", "Trebuchet MS"];
+const PALETTE_MESSAGE_KEYS: Record<string, DesignifyMessage> = {
+  "Violet bloom": "paletteVioletBloom",
+  "Blue hour": "paletteBlueHour",
+  "Peach glow": "palettePeachGlow",
+  "Fresh mint": "paletteFreshMint",
+  "Rose day": "paletteRoseDay",
+  "Golden hour": "paletteGoldenHour",
+};
 
 function safeFileName(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "designify-project";
@@ -268,14 +277,21 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
         queryClient.invalidateQueries({ queryKey: ["designify", "stats", userId] }),
         queryClient.invalidateQueries({ queryKey: ["designify", "activity", userId] }),
       ]))
-      .catch(() => setSavingMessage("Download started, but recent activity couldn't be updated."));
+      .catch(() => setSavingMessage(t("editorDownloadActivityWarning")));
   }
 
   const titleForFile = safeFileName(title);
   const pageType = DESIGN_TYPES.find((entry) => entry.type === type);
   const creativeFields = CREATIVE_FIELD_LABELS[type];
-  const previewFormat = type === "presentation" ? "16:9 SLIDE"
-    : type === "poster" ? "PORTRAIT POSTER"
+  const editorTitle = type === "poster" ? t("editorPosterTitle")
+    : type === "presentation" ? t("editorPresentationTitle")
+      : type === "resume" ? t("editorResumeTitle")
+        : type === "cover" ? t("editorCoverTitle")
+          : pageType?.title ?? t("editorPosterTitle");
+  const previewFormat = type === "presentation" ? t("editorFormatPresentation")
+    : type === "poster" ? t("editorFormatPoster")
+      : type === "resume" ? t("editorFormatResume")
+        : type === "cover" ? t("editorFormatCover")
       : type === "logo" ? "SQUARE LOGO"
         : type === "youtube-thumbnail" ? "16:9 THUMBNAIL"
           : type === "instagram-story" ? "9:16 STORY"
@@ -296,7 +312,7 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
     <div className="workspace-page editor-page">
       <div className="editor-topbar">
         <Link to="/dashboard" className="editor-back-link"><ArrowLeft size={16} /> {t("overview")}</Link>
-        <div className="editor-topbar-title"><span className="editor-type-icon">{type === "presentation" ? <Presentation size={16} /> : <FileImage size={16} />}</span><span>{pageType?.title ?? "Design editor"}</span></div>
+        <div className="editor-topbar-title"><span className="editor-type-icon">{type === "presentation" ? <Presentation size={16} /> : <FileImage size={16} />}</span><span>{editorTitle}</span></div>
         <div className="editor-top-actions">
           <span className="editor-save-status" role="status">{saveDesign.isPending ? <><LoaderCircle size={14} className="spin" /> {t("saving")}</> : savingMessage}</span>
           <button type="button" className="button button-primary editor-save-button" disabled={saveDesign.isPending} onClick={() => saveDesign.mutate()}><Save size={16} /> {t("save")}</button>
@@ -351,9 +367,9 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
               </>}
               {type === "cover" && <>
                 <VoiceTextField id="cover-subject" label={t("fieldSubjectProjectTitle")} value={content.subject} onValueChange={(value) => updateContent("subject", value)} placeholder={t("assignmentCoverPages")} />
-                <VoiceTextField id="cover-department" label="Department" value={content.department} onValueChange={(value) => updateContent("department", value)} placeholder="Department of study" />
+                <VoiceTextField id="cover-department" label={t("department")} value={content.department} onValueChange={(value) => updateContent("department", value)} placeholder={t("editorDepartmentPlaceholder")} />
                 <VoiceTextField id="cover-student" label={t("displayName")} value={content.studentName} onValueChange={(value) => updateContent("studentName", value)} placeholder={t("yourName")} />
-                <VoiceTextField id="cover-register" label="Register number" value={content.registerNumber} onValueChange={(value) => updateContent("registerNumber", value)} placeholder="Register number" />
+                <VoiceTextField id="cover-register" label={t("registerNumber")} value={content.registerNumber} onValueChange={(value) => updateContent("registerNumber", value)} placeholder={t("registerNumber")} />
                 <VoiceTextField id="cover-college" label={t("college")} value={content.collegeName} onValueChange={(value) => updateContent("collegeName", value)} placeholder={t("college")} />
                 <label className="form-field"><span>{t("fieldSubmissionDate")}</span><input type="date" value={content.submissionDate} onChange={(event) => updateContent("submissionDate", event.target.value)} /></label>
                 <VoiceTextField id="cover-type" label={t("fieldProjectType")} value={content.subtitle} onValueChange={(value) => updateContent("subtitle", value)} placeholder={t("assignmentCoverPages")} />
@@ -365,19 +381,19 @@ export function EditorScreen({ type, userId, designId, initialTemplateKey }: Edi
                 <VoiceTextField id="creative-category" label={t("fieldCollectionLabel")} value={content.category} onValueChange={(value) => updateContent("category", value)} />
                 {(type === "certificate" || type === "project-report") && <VoiceTextField id="creative-student" label={t("displayName")} value={content.studentName} onValueChange={(value) => updateContent("studentName", value)} />}
                 {(type === "certificate" || type === "project-report" || type === "id-card") && <VoiceTextField id="creative-college" label={t("fieldCollegeOrganization")} value={content.collegeName} onValueChange={(value) => updateContent("collegeName", value)} />}
-                {(type === "certificate" || type === "project-report") && <VoiceTextField id="creative-department" label="Department" value={content.department} onValueChange={(value) => updateContent("department", value)} />}
+                {(type === "certificate" || type === "project-report") && <VoiceTextField id="creative-department" label={t("department")} value={content.department} onValueChange={(value) => updateContent("department", value)} />}
                 {(type === "certificate" || type === "project-report") && <label className="form-field"><span>{t("fieldDate")}</span><input type="date" value={content.submissionDate} onChange={(event) => updateContent("submissionDate", event.target.value)} /></label>}
                 {(type === "id-card" || type === "business-card") && <VoiceTextField id="creative-name" label={t("fieldName")} value={content.name} onValueChange={(value) => updateContent("name", value)} />}
                 {(type === "id-card" || type === "business-card") && <VoiceTextField id="creative-role" label={t("fieldRoleTitle")} value={content.role} onValueChange={(value) => updateContent("role", value)} />}
-                {(type === "id-card" || type === "project-report") && <VoiceTextField id="creative-register" label="Register number" value={content.registerNumber} onValueChange={(value) => updateContent("registerNumber", value)} />}
+                {(type === "id-card" || type === "project-report") && <VoiceTextField id="creative-register" label={t("registerNumber")} value={content.registerNumber} onValueChange={(value) => updateContent("registerNumber", value)} />}
                 {type === "project-report" && <VoiceTextField id="creative-subject" label={t("fieldSubjectProjectTitle")} value={content.subject} onValueChange={(value) => updateContent("subject", value)} />}
               </>}
             </div>
           </div>
 
           <div className="editor-control-block">
-            <div className="editor-block-heading"><span>03</span><div><h2>{t("fontStyle")}</h2><p>Make the mood feel like yours.</p></div><Palette size={16} /></div>
-            <div className="palette-quick-picks">{COLOR_PALETTES.map((palette) => <button key={palette.name} type="button" title={palette.name} aria-label={`Use ${palette.name} palette`} onClick={() => setContent((current) => ({ ...current, backgroundColor: palette.background, accentColor: palette.accent }))} className="quick-palette"><i style={{ backgroundColor: palette.background }} /><i style={{ backgroundColor: palette.accent }} /><span>{palette.name}</span></button>)}</div>
+            <div className="editor-block-heading"><span>03</span><div><h2>{t("fontStyle")}</h2><p>{t("editorMoodDescription")}</p></div><Palette size={16} /></div>
+            <div className="palette-quick-picks">{COLOR_PALETTES.map((palette) => { const paletteLabel = PALETTE_MESSAGE_KEYS[palette.name] ? t(PALETTE_MESSAGE_KEYS[palette.name]!) : palette.name; return <button key={palette.name} type="button" title={paletteLabel} aria-label={`${paletteLabel} palette`} onClick={() => setContent((current) => ({ ...current, backgroundColor: palette.background, accentColor: palette.accent }))} className="quick-palette"><i style={{ backgroundColor: palette.background }} /><i style={{ backgroundColor: palette.accent }} /><span>{paletteLabel}</span></button>; })}</div>
             <div className="color-control-row"><label><span>{t("background")}</span><input type="color" value={content.backgroundColor} onChange={(event) => updateContent("backgroundColor", event.target.value)} /></label><label><span>{t("accent")}</span><input type="color" value={content.accentColor} onChange={(event) => updateContent("accentColor", event.target.value)} /></label><label className="font-select-field"><span>{t("fontStyle")}</span><select value={content.fontFamily} onChange={(event) => updateContent("fontFamily", event.target.value)}>{FONT_OPTIONS.map((font) => <option key={font} value={font}>{font}</option>)}</select></label></div>
           </div>
 
